@@ -487,10 +487,8 @@ export const mountTalk: Mount = (el, app) => {
     page.replaceChildren(
       // The title greets the visitor and leaves with the first goal (talk.css hides .intro once the page has started).
       h("div", "intro",
-        h("h3", "", farm() ? "Прскање само каде што треба" : "Примена на VLA рамка во образованието"),
-        h("p", "", farm()
-          ? "Роботот чита замки, ја проверува границата и прска само редови на кои им треба."
-          : "Избери цел или напиши своја. Роботот гледа, размислува и дејствува сам.")),
+        h("h3", "", farm() ? "Примена на VLA рамка во земјоделството" : "Примена на VLA рамка во образованието"),
+        h("p", "", "Избери цел или напиши своја. Роботот гледа, размислува и дејствува сам.")),
       h("div", "tries", h("span", "", "Пробај:"), ...suggestions().map((s) => button("try", s, () => ask(s)))),
     );
   }

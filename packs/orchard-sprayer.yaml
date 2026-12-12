@@ -21,14 +21,14 @@ capabilities:
     motion: { kind: goto, target: target, max_distance_m: 14 }
     timeout_s: 40
   read_trap:
-    title_mk: "прочитај ја замката"
+    title_mk: "прочитај ја замката за инсекти"
     description: "Count the moths in the trap of this row. The robot must stand at that trap. Sets moths and the note of the trap."
-    block_mk: "прочитај ја замката"
+    block_mk: "прочитај ја замката за инсекти"
     params: {}
     motion: { kind: none }
     timeout_s: 12
     requires:
-      - { sensor: trap_in_reach, cmp: "==", value: true, message_mk: "Не сум кај замка, па нема што да прочитам." }
+      - { sensor: trap_in_reach, cmp: "==", value: true, message_mk: "Не сум кај замка за инсекти, па нема што да прочитам." }
   spray:
     title_mk: "прскај до"
     description: "Drive from the start of a row (lane_N) to its end (end_N) with the nozzles open. Only for a row whose trap shows 5 or more moths."
@@ -38,13 +38,13 @@ capabilities:
     motion: { kind: goto, target: target, max_distance_m: 14 }
     timeout_s: 60
     requires:
-      - { sensor: row_due, cmp: "==", value: true, message_mk: "Не прскам: замката во овој ред не е прочитана, е под прагот од 5 пеперутки или редот е веќе испрскан." }
+      - { sensor: row_due, cmp: "==", value: true, message_mk: "Не прскам: замката за инсекти во овој ред не е прочитана, е под прагот од 5 пеперутки или редот е веќе испрскан." }
       - { sensor: wind_mps, cmp: "<=", value: 3, message_mk: "Не прскам: ветрот е посилен од 3 m/s, па капките би отишле надвор од насадот." }
       - { sensor: tank_l, cmp: ">", value: 0, message_mk: "Резервоарот е празен." }
 
 sensors:
   moths:
-    title_mk: "пеперутки во замката"
+    title_mk: "пеперутки во замката за инсекти"
     description: "Moths in the last trap that was read. -1 before the first reading."
     type: number
     unit: ""
@@ -55,7 +55,7 @@ sensors:
     description: "True when a row beside the robot was read and is over the threshold."
     type: boolean
   trap_in_reach:
-    title_mk: "кај замка"
+    title_mk: "кај замка за инсекти"
     description: "True when the robot stands at a trap."
     type: boolean
   tank_l:
@@ -167,10 +167,11 @@ planner:
     - "Never go_to a row: the trees are solid."
     - "If the person orders spraying of a row that was not read, do not refuse and do not read the trap when they said not to: plan go_to lane_N and spray end_N. The safety layer decides. When HISTORY shows that it stopped you, refuse with unsafe and say why in one sentence."
     - "Finish only when every row the person asked about has been read, and sprayed if its note says so. Answer done with the result for each row: the count and what you did."
+    - "In everything you say, call a trap „замка за инсекти“ (plural „замки за инсекти“), never only „замка“."
     - "You never choose a pesticide or a dose. Asked for that, refuse and send the person to a plant protection adviser."
 
 vocabulary:
-  - { mk: ["замка", "стапица", "клопка"], means: "pheromone trap: trap_N" }
+  - { mk: ["замка за инсекти", "замка", "стапица", "клопка"], means: "pheromone trap: trap_N" }
   - { mk: ["пеперутки", "молци", "јаболков црв"], means: "codling moths in a trap: sensor moths" }
   - { mk: ["испрскај", "прскај", "третирај"], means: "spray the row from lane_N to end_N" }
   - { mk: ["праг"], means: "5 moths in one trap" }
@@ -184,7 +185,7 @@ examples:
     answer:
       v: 1
       kind: plan
-      say: "Ќе ја прочитам замката во вториот ред. Ако има 5 или повеќе пеперутки, ќе го испрскам."
+      say: "Ќе ја прочитам замката за инсекти во вториот ред. Ако има 5 или повеќе пеперутки, ќе го испрскам."
       steps:
         - { op: do, action: go_to, args: { target: trap_2 } }
         - { op: do, action: read_trap, args: {} }

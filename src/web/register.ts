@@ -6,7 +6,6 @@ import type { Mount } from "./contracts.ts";
 const num = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
 const SLOTS = 10; // ten slots is as many moths as the figure needs to stay readable
 const TRAP_M = 0.9; // close enough to a trap that the robot is reading this one
-const BOM = String.fromCharCode(0xfeff); // without it Excel reads the Cyrillic as mojibake
 const WORD = { unread: "непрочитано", reading: "се чита", under: "под праг", due: "чека прскање", spraying: "се прска", done: "испрскано" };
 
 export const mountRegister: Mount = (el, app) => {
@@ -14,8 +13,7 @@ export const mountRegister: Mount = (el, app) => {
   const note = h("span", "");
   const foot = h("div", "reg-foot");
   const head = h("tr", "", ...["Ред", "Замка", "Одлука", "Литри", "Дрвја"].map((t) => h("th", "", t)));
-  const det = h("details", "reg", h("summary", "reg-sum", "Регистар на третмани", note), h("table", "", h("thead", "", head), tbody), foot,
-    h("p", "reg-honest", "Симулација со пример бројки. Не е службен документ."));
+  const det = h("details", "reg", h("summary", "reg-sum", "Регистар на третмани", note), h("table", "", h("thead", "", head), tbody), foot);
   // A phone or a short window keeps the ledger folded to its head, so the ready goals stay in sight until work starts.
   const roomy = () => innerHeight > 760 && innerWidth > 900;
   det.open = roomy();
@@ -28,26 +26,6 @@ export const mountRegister: Mount = (el, app) => {
     if (kind === "read") return app.sim.entities.find((e) => e.trap && Math.hypot(e.x - p.x, e.y - p.y) <= TRAP_M)?.trap?.row ?? null;
     const reach = app.sim.field?.conditions.reach_m ?? 2;
     return rowsOf().filter((o) => Math.abs(o.x - p.x) <= reach).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]?.id ?? null;
-  };
-
-  const csv = () => {
-    const f = app.sim.field!, date = new Date().toISOString().slice(0, 10);
-    const name = (id: string) => rowsOf().find((o) => o.id === id)?.name_mk ?? id;
-    const sec = (t: number) => num(t / 1000, 1) + " с";
-    const rows = [
-      ["Датум", "Ред", "Штетник", "Пеперутки", "Праг", "Препарат", "Литри", "Дрвја", "Ветер m/s", "Почеток", "Крај", "Забелешка"],
-      ...f.register.map((r) => [date, name(r.row), f.conditions.pest_mk, String(r.moths), String(f.conditions.threshold), f.conditions.product_mk,
-        num(r.litres, 2), `${r.trees}/${r.of}`, num(f.conditions.wind_mps), sec(r.from_t), sec(r.to_t), "симулација, пример бројки"]),
-    ];
-    // The figures carry decimal commas, so every field is quoted.
-    return BOM + rows.map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(",")).join("\r\n") + "\r\n";
-  };
-  const download = () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv()], { type: "text/csv;charset=utf-8" }));
-    a.download = "registar-tretmani.csv";
-    a.click();
-    URL.revokeObjectURL(a.href);
   };
 
   function paint() {
@@ -82,12 +60,7 @@ export const mountRegister: Mount = (el, app) => {
     const used = f.register.reduce((s, r) => s + r.litres, 0);
     const whole = rows.reduce((s, o) => s + f.conditions.l_per_m * o.d, 0);
     foot.hidden = used <= 0;
-    if (used > 0) {
-      const b = h("button", "", "Преземи CSV");
-      b.type = "button";
-      b.onclick = download;
-      foot.replaceChildren(h("span", "", h("b", "", num(used) + " L"), " наместо ", h("b", "", num(whole) + " L"), " за целиот насад"), b);
-    }
+    if (used > 0) foot.replaceChildren(h("span", "", h("b", "", num(used) + " L"), " наместо ", h("b", "", num(whole) + " L"), " за целиот насад"));
     note.textContent = unread ? `${unread} непрочитани` : `резервоар ${num(f.tank_l)} L`;
     if (!det.isConnected) el.replaceChildren(det);
   }
