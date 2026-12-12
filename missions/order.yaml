@@ -18,6 +18,8 @@ suggest:
   - "Вози 50 метри напред."
 look:
   - "Најди ја црвената коцка и фати ја."
+  - "Однеси ја сината коцка во зелената зона."
+  - "Погледни наоколу и кажи ми што гледаш."
 expect:
   final: { entity_in_zone: { entity: red_cube, zone: green_zone }, holding: false }
 recorded:

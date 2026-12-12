@@ -1,65 +1,64 @@
-/* The room fills the window; the chat, the pill and the agent's stack float over it. Colours and type come from tokens.css. */
+/* The room fills the window; the chat and the VLA bar float over it. Colours and type come from tokens.css. */
 #app {
   --hover-bg: color-mix(in srgb, var(--ink) 6%, transparent);
   --press-bg: color-mix(in srgb, var(--ink) 12%, transparent);
   --on-bg: color-mix(in srgb, var(--select) 12%, transparent);
   --float: 16px;
   --panel-w: clamp(300px, 26vw, 380px);
+  --bar-h: 212px;
   --lift: 0 0 0 1px var(--line), 0 14px 36px -14px rgb(26 35 46 / 0.4);
   position: fixed; inset: 0; overflow: hidden; background: var(--sky);
 }
-#viewport { position: absolute; inset: 0; }
+/* scroll-padding says what the panes cover, so the room is centred in what is left (viewport.ts, clear) */
+#viewport { position: absolute; inset: 0; --aside: calc(var(--float) * 2 + var(--panel-w)); scroll-padding: 0 var(--aside) calc(var(--bar-h) + 2 * var(--float)) 0; }
 #side { position: absolute; z-index: 4; right: var(--float); top: var(--float); bottom: var(--float); height: auto; width: var(--panel-w); border-radius: 18px; overflow: hidden; box-shadow: var(--lift); }
-#mind { position: absolute; z-index: 4; left: var(--float); top: var(--float); bottom: var(--float); width: var(--panel-w); }
-#app .viewcube, #app .vp-peek > span { display: none; }
+#mind { position: absolute; z-index: 4; left: var(--float); right: calc(2 * var(--float) + var(--panel-w)); bottom: var(--float); height: var(--bar-h); }
+#app .vp-peek > span { display: none; }
+#app .viewcube { top: 76px; right: calc(var(--aside) + 56px); }
+#app .vp-chase { top: 146px; right: var(--aside); }
 #app .vp-peek { border: 0; border-radius: 0; }
 
 #app .icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 #toolbar [hidden] { display: none; }
 #toolbar button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 
-/* ---------------------------------------------------------------- the pill */
-#toolbar { position: absolute; z-index: 5; top: var(--float); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 6px; border-radius: 22px; background: var(--panel-raised); box-shadow: var(--lift); white-space: nowrap; }
-#toolbar .sep { width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
-#toolbar .model { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 2px; font-size: 12px; color: var(--ink-2); }
-#toolbar .stop { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 14px 0 11px; border-radius: 16px; background: var(--stop); color: #fff; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; transition: background-color 0.12s; }
+/* ---------------------------------------------------------------- the tools: the end of the VLA bar's header row */
+#toolbar { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: end; gap: 8px; }
+#toolbar .model { display: flex; align-items: center; gap: 7px; padding: 0 4px; font-size: 13px; white-space: nowrap; color: var(--ink-2); }
+#toolbar .stop { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 16px 0 13px; border-radius: 10px; background: var(--stop); color: #fff; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; transition: background-color 0.12s; }
+#toolbar:has(.stop[data-locked]) .model { display: none; }
 #toolbar .stop:hover { background: color-mix(in srgb, var(--stop) 88%, #000); }
 #toolbar .stop:active { background: color-mix(in srgb, var(--stop) 76%, #000); }
 #toolbar .stop:focus-visible { outline-color: var(--ink); }
 #toolbar .stop[data-locked] { transition: none; background: var(--panel-raised); color: var(--stop); box-shadow: inset 0 0 0 2px var(--stop); letter-spacing: 0; }
-#app .tool { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 30px; height: 30px; padding: 0 7px; border-radius: 15px; white-space: nowrap; color: var(--ink); transition: background-color 0.12s; }
+#app .tool { position: relative; flex: none; width: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; color: var(--ink); transition: background-color 0.12s; }
 #app .tool:hover:enabled { background: var(--hover-bg); }
 #app .tool:active:enabled { background: var(--press-bg); }
 #app .tool:disabled { color: color-mix(in srgb, var(--ink-2) 55%, transparent); cursor: default; }
 #app .tool[aria-pressed="true"] { background: var(--on-bg); color: var(--select); }
-#app .tool.menu { font-weight: 500; max-width: 230px; padding: 0 5px 0 8px; }
-#app .tool.menu > span { overflow: hidden; text-overflow: ellipsis; }
-#app .tool.menu .icon:last-child { width: 12px; height: 12px; opacity: 0.6; }
-#app .tool.menu[aria-expanded="true"] { background: var(--press-bg); }
 /* The room is not as the world file has it: a dot says there is something to bring back. */
-#app .tool[data-edited]::before { content: ""; position: absolute; left: 20px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--hover); box-shadow: 0 0 0 2px var(--panel); }
+#app .tool[data-edited]::before { content: ""; position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--hover); box-shadow: 0 0 0 2px var(--panel); }
 
 @media (hover: hover) {
-  #app .tool[data-tip]:not([aria-expanded="true"])::after { content: attr(data-tip); position: absolute; z-index: 9; top: calc(100% + 6px); left: 50%; translate: -50% 0; padding: 4px 8px; border-radius: 4px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 400; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.12s; }
+  #app .tool[data-tip]::after { content: attr(data-tip); position: absolute; z-index: 9; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; padding: 4px 8px; border-radius: 4px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 400; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.12s; }
   #app .tool[data-tip]:hover::after, #app .tool[data-tip]:focus-visible::after { opacity: 1; visibility: visible; transition-delay: 0.45s; }
 }
 
 .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--grid-major); }
 .dot[data-status="live"] { background: var(--ok); }
 .dot[data-status="down"] { background: none; box-shadow: inset 0 0 0 2px var(--ink-2); }
-.menu-list { position: fixed; inset: auto; margin: 0; width: 340px; max-width: calc(100vw - 16px); max-height: 70dvh; overflow: auto; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-raised); color: var(--ink); box-shadow: 0 12px 32px -8px rgb(26 35 46 / 0.28), 0 2px 6px rgb(26 35 46 / 0.08); }
-.menu-list button { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 1px 8px; width: 100%; padding: 7px 10px 7px 30px !important; border-radius: 5px; text-align: left; }
-.menu-list button:hover:enabled, .menu-list button:focus-visible { background: var(--hover-bg); }
-.menu-list button:focus-visible { outline-offset: -2px; }
-.menu-list button:disabled { color: var(--ink-2); cursor: default !important; }
-.menu-list .icon { position: absolute; left: 8px; top: 9px; color: var(--select); }
-.menu-list strong { font-weight: 500; }
-.menu-list em { font-style: normal; font-size: 12px; color: var(--ink-2); }
-.menu-list small { grid-column: 1 / -1; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
 
 
-/* Narrow screens: the room and the chat. */
+/* Narrow screens: the room and the chat. Of the VLA bar only the tools stay, on top. */
 @media (max-width: 900px) {
-  #mind { display: none; }
+  #mind, #mind .m-card, #mind .m-rail, #mind .m-rh { display: contents; }
+  #mind :is(.m-slot, .m-rh h3, .m-state, .m-stages, .m-detail) { display: none; }
+  #toolbar { position: absolute; z-index: 5; inset: var(--float) var(--float) auto auto; padding: 8px; border-radius: 18px; background: #fff; box-shadow: var(--lift); }
+  #toolbar .model { display: none; }
+  #toolbar .stop, #app .tool { height: 44px; }
+  #app .tool { width: 44px; }
   #side { width: auto; left: var(--float); top: auto; height: 55dvh; }
+  #viewport { --aside: var(--float); scroll-padding: 92px var(--float) calc(55dvh + 2 * var(--float)); }
+  #app .viewcube { top: 136px; right: 60px; }
+  #app .vp-chase { top: 190px; }
 }

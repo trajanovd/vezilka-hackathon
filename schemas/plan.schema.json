@@ -17,6 +17,7 @@
           "additionalProperties": false,
           "required": ["x", "y"],
           "properties": {
+            "what": { "type": "string", "minLength": 1, "maxLength": 60 },
             "x": { "type": "number", "minimum": 0, "maximum": 1 },
             "y": { "type": "number", "minimum": 0, "maximum": 1 }
           }
@@ -31,6 +32,7 @@
         "v": { "const": 1 },
         "kind": { "const": "plan" },
         "see": { "$ref": "#/$defs/see" },
+        "also": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/see" } },
         "say": { "type": "string", "minLength": 1, "maxLength": 200 },
         "steps": { "$ref": "#/$defs/steps" }
       }

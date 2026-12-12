@@ -1,0 +1,138 @@
+/* The farm's skin, and the world switch that belongs to both worlds. Everything else here is scoped to
+   #app[data-world="farm"], so the classroom keeps its notebook look untouched.
+   Palette: leaf ink, mist, white, blue stone (work), apple red (over the threshold, stop), straw (unread). */
+
+/* ---------------------------------------------------------------- the world switch, centred over the room */
+.wsw { position: absolute; z-index: 5; top: var(--float); left: var(--float); right: calc(2 * var(--float) + var(--panel-w)); display: flex; justify-content: center; pointer-events: none; }
+.wsw-g { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--panel-raised); box-shadow: var(--lift); pointer-events: auto; }
+.wsw-b { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 0; border-radius: 9px; background: none; color: var(--ink-2); font: 500 14px/1 var(--sans); white-space: nowrap; cursor: pointer; }
+.wsw-b .i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wsw-b:hover:enabled { background: var(--hover-bg); }
+.wsw-b[aria-pressed="true"] { background: var(--on-bg); color: var(--select); font-weight: 600; }
+.wsw-b:disabled { cursor: default; color: color-mix(in srgb, var(--ink-2) 55%, transparent); }
+/* Narrow: the tools take the top right corner, so the switch sits under them, left. */
+@media (max-width: 900px) {
+  .wsw { top: calc(var(--float) + 68px); right: var(--float); justify-content: flex-start; }
+  .wsw-b { height: 38px; }
+}
+
+/* ---------------------------------------------------------------- the farm's tokens */
+#app[data-world="farm"] {
+  --sky: #DCE6E0; --sky-low: #EFF4F1; --panel: #E9EFEC; --panel-raised: #FBFCFB;
+  --line: #C2D2C9; --ink: #1E3A2B; --ink-2: #4E6859; --grid: #CFDCD5; --grid-major: #AFC3B8;
+  --select: #1493A6; --hover: #D9A521; --stop: #C8323A; --ok: #1493A6; --robot: #1493A6;
+  --child: var(--sans); /* no Rubik on the farm */
+}
+/* The chat and the bar name their own two colours; the paper rule goes away with them. */
+#app[data-world="farm"] :is(.talk, .mind) { --ink-blue: #1E3A2B; --rule: transparent; }
+#app[data-world="farm"] :is(.talk, .page, .m-rail, .talk-head, .challenge, .composer) { background: var(--panel-raised); }
+#app[data-world="farm"] .talk { font-weight: 500; }
+/* Flat and precise: no tilted stamp, small radii, figures in mono. */
+#app[data-world="farm"] :is(.stamp, .m-stamp) { transform: none; border-radius: 4px; border-width: 1.5px; animation: none; }
+#app[data-world="farm"] .verdict.in .stamp { animation: none; }
+#app[data-world="farm"] :is(.btn, .box, .try, .result, .side, .m-pane, .reply input) { border-radius: 6px; }
+#app[data-world="farm"] .bubble { border-radius: 6px; }
+#app[data-world="farm"] .btn { box-shadow: inset 0 0 0 1px var(--line); }
+#app[data-world="farm"] .btn.go { background: var(--select); box-shadow: inset 0 0 0 1px var(--select); }
+#app[data-world="farm"] :is(.try, .chips button) { border-color: var(--line); border-radius: 6px; color: var(--ink); }
+#app[data-world="farm"] :is(.m-time, .m-stamp-note, .m-note, .m-figures, .verdict-note) { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#app[data-world="farm"] .m-slot { border-color: var(--panel-raised); }
+
+/* ---------------------------------------------------------------- the bar's instruments */
+.m-inst { display: flex; gap: 10px; margin-left: 0; white-space: nowrap; }
+.m-inst[hidden] { display: none; }
+.m-i { display: flex; align-items: baseline; gap: 5px; }
+.m-i small { font-size: 12px; color: var(--ink-2); }
+.m-i b { font: 500 14px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.m-figures { margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+.m-figures:empty { display: none; }
+/* The instruments take the room the model's line used: it keeps its dot and loses its words first. */
+@container rail (max-width: 1100px) { #app[data-world="farm"] #toolbar .model { gap: 0; font-size: 0; } }
+/* The register's file carries the wind too, so it is the first instrument to go. */
+@container rail (max-width: 700px) { .m-i:nth-child(2), #app[data-world="farm"] #toolbar .model { display: none; } }
+@container rail (max-width: 520px) { .m-i small { display: none; } }
+#app[data-world="farm"] #toolbar .model { min-width: 0; overflow: hidden; }
+
+/* ---------------------------------------------------------------- the work order, instead of blocks */
+.wo { display: grid; gap: 8px; margin: 0 0 var(--q); padding: 12px 14px; border-radius: 6px; background: var(--panel-raised); box-shadow: inset 0 0 0 1px var(--line); }
+.wo h4 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
+.wo-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: wo; }
+.wo-row { display: grid; grid-template-columns: 20px 1fr auto; align-items: baseline; gap: 8px; font-size: 15px; line-height: 21px; }
+.wo-row::before { counter-increment: wo; content: counter(wo) "."; font: 500 13px/21px var(--mono); color: var(--ink-2); }
+.wo-state { font: 500 12px/18px var(--mono); padding: 0 7px; border-radius: 3px; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
+.wo-row[data-s="running"] .wo-state { color: #fff; background: var(--select); box-shadow: none; }
+.wo-row[data-s="done"] .wo-state { color: var(--select); box-shadow: inset 0 0 0 1px var(--select); }
+.wo-row[data-s="stopped"] .wo-state, .wo-row[data-s="rejected"] .wo-state { color: #fff; background: var(--stop); box-shadow: none; }
+.wo-row[data-s="skipped"] { color: var(--ink-2); }
+.wo-row[data-s="running"] .wo-text { font-weight: 600; }
+.wo-note { grid-column: 2 / -1; margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.wo-row[data-s="stopped"] .wo-note, .wo-row[data-s="rejected"] .wo-note { color: var(--stop); }
+.wo-note:empty { display: none; }
+
+/* The farm's action tiles: flat chips, no block edge, and they always fit the bar. */
+#app[data-world="farm"] .m-steps { gap: 5px 6px; overflow: hidden; }
+#app[data-world="farm"] .m-steps li {
+  min-height: 0; padding: 2px 9px; border-radius: 4px; background: var(--panel); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line); font: 500 12.5px/19px var(--sans); animation: none; transform: none; filter: none;
+}
+#app[data-world="farm"] .m-steps li.run { background: var(--select); color: #fff; box-shadow: none; }
+#app[data-world="farm"] .m-steps li.run::after { display: none; }
+#app[data-world="farm"] .m-steps li.done { background: var(--panel-raised); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+#app[data-world="farm"] .m-steps li.stop { background: var(--stop); color: #fff; box-shadow: none; }
+#app[data-world="farm"] .m-note { font-size: 12px; }
+#app[data-world="farm"] .program { border-top: 1px solid var(--line); }
+#app[data-world="farm"] .program h3 { font-size: 17px; }
+
+/* ---------------------------------------------------------------- Регистар на третмани */
+#app[data-world="farm"] .talk { grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr); }
+#app[data-world="farm"] .reg-host { grid-row: 4; }
+#app[data-world="farm"] .composer { grid-row: 5; }
+.reg-host:empty { display: none; }
+.reg { border-top: 1px solid var(--line); background: var(--panel-raised); }
+.reg-sum { display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.reg-sum::marker, .reg-sum::-webkit-details-marker { color: var(--ink-2); }
+.reg-sum span { margin-left: auto; font: 500 12px/1 var(--mono); color: var(--ink-2); }
+/* Fixed columns: the five stay, whatever the panel's width or a scrollbar does. */
+.reg table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.reg :is(th, td) { white-space: nowrap; overflow: hidden; }
+.reg :is(th, td):nth-child(1) { width: 56px; }
+.reg :is(th, td):nth-child(2) { width: 76px; }
+.reg :is(th, td):nth-child(3) { width: auto; }
+.reg :is(th, td):nth-child(4) { width: 60px; }
+.reg :is(th, td):nth-child(5) { width: 68px; }
+.reg-slot { flex: none; }
+.reg th { padding: 0 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); text-align: left; white-space: nowrap; }
+.reg td { padding: 5px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+.reg td:first-child { padding-left: 14px; font-weight: 600; white-space: nowrap; }
+.reg td:last-child { padding-right: 14px; }
+.reg .num { font: 500 13px/1.3 var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.reg-trap { display: flex; gap: 2px; align-items: flex-end; }
+.reg-slot { width: 4px; height: 12px; border-radius: 1px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.reg-slot.on { background: var(--hover); }
+.reg-slot.over { background: var(--stop); }
+.reg-slot.mark { position: relative; }
+.reg-slot.mark::after { content: ""; position: absolute; left: -2px; top: -4px; width: 1.5px; height: 20px; background: var(--ink); }
+.reg-d { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.reg-d::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
+.reg-row[data-d="unread"] .reg-d { color: var(--hover); }
+.reg-row[data-d="reading"] .reg-d { color: var(--select); animation: reg-pulse 1.1s ease-in-out infinite; }
+.reg-row[data-d="under"] .reg-d { color: var(--ink-2); }
+.reg-row[data-d="under"] .reg-d::before { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+.reg-row[data-d="due"] .reg-d { color: var(--stop); font-weight: 600; }
+.reg-row[data-d="spraying"] .reg-d, .reg-row[data-d="done"] .reg-d { color: var(--select); font-weight: 600; }
+.reg-bar { position: relative; display: block; width: 46px; height: 4px; margin-top: 3px; border-radius: 2px; background: color-mix(in srgb, var(--select) 20%, transparent); }
+.reg-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--select); }
+.reg-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 13px; }
+.reg-foot b { font-family: var(--mono); font-weight: 500; }
+.reg-foot button { margin-left: auto; height: 30px; padding: 0 11px; border: 0; border-radius: 6px; background: var(--select); color: #fff; font: 500 13px/1 var(--sans); cursor: pointer; }
+.reg-foot button:hover { background: color-mix(in srgb, var(--select) 88%, #000); }
+.reg-honest { padding: 0 14px 9px; font-size: 12px; color: var(--ink-2); }
+/* Phone: the same five columns, tighter. */
+@media (max-width: 900px) {
+  .reg table { font-size: 12px; }
+  .reg th, .reg td { padding-left: 6px; padding-right: 6px; }
+  .reg td:first-child, .reg th:first-child { padding-left: 12px; }
+  .reg-bar { width: 38px; }
+}
+@keyframes reg-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .reg-row[data-d="reading"] .reg-d { animation: none; } }

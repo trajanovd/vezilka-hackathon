@@ -10,10 +10,12 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { Image, Pack, Pose } from "../core/types.ts";
+import type { Head, Image, Pack, Pose } from "../core/types.ts";
 import type { SimState } from "../sim/sim.ts";
 import type { Obstacle, World, WorldEntity } from "../sim/world.ts";
 import type { Environment, FloorDrawing, RobotModel, ViewName, Viewport, ViewportDeps } from "./contracts.ts";
+import { icon } from "./icons.ts";
+import { metres } from "./scale.ts";
 import { createViewCube } from "./viewcube.ts";
 
 const INK = "#1a232e", SELECT = "#1565e0", HOVER = "#ef8a1f", AXIS = { x: "#d9363e", y: "#2e9e5b", z: "#2f6fde" };
@@ -25,7 +27,6 @@ const VIEW_MS = 300;
 const SNAP_M = 0.05, SNAP_DEG = 15;
 /** Layer for whatever is outlined: drawn once more as a flat mask. */
 const OUTLINED = 5;
-const metres = (v: number) => v.toFixed(2).replace(".", ",");
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const turn = (from: number, to: number) => ((((to - from + 180) % 360) + 360) % 360) - 180;
@@ -422,7 +423,9 @@ export function createViewport(
       add(o.id, body);
     }
     for (const e of s.entities) {
-      if (e.kind === "zone") add(e.id, zone(e));
+      const own = env?.entity?.(e);
+      if (own) add(e.id, own);
+      else if (e.kind === "zone") add(e.id, zone(e));
       else {
         const m = cube(e.size_m ?? 0.06, e.color);
         m.castShadow = m.receiveShadow = true;
@@ -473,7 +476,7 @@ export function createViewport(
         turned.set(e.id, grip.heading_deg);
       } else if (left !== e.id) {
         const p = at.get(e.id)!;
-        o.position.set(p.x, p.y, half);
+        o.position.set(p.x, p.y, env?.entity ? 0 : half);
         o.rotation.z = (turned.get(e.id) ?? 0) * DEG;
       }
     }
@@ -692,9 +695,16 @@ export function createViewport(
     dirty = true;
   }
 
-  /** The shot from a bearing that shows a box whole, found by trying: project, centre, step back. */
+  /** What the panes leave free, in screen units of -1 to 1: its centre and its half size. The page states it as scroll-padding. */
+  function clear() {
+    const css = getComputedStyle(el), px = (v: string) => parseFloat(v) || 0, w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
+    const [l, r, t, b] = [px(css.scrollPaddingLeft) / w, px(css.scrollPaddingRight) / w, px(css.scrollPaddingTop) / h, px(css.scrollPaddingBottom) / h] as const;
+    return { x: l - r, y: b - t, w: Math.max(0.2, 1 - l - r), h: Math.max(0.2, 1 - t - b) };
+  }
+
+  /** The shot from a bearing that shows a box whole in the free part of the screen, found by trying: project, centre, step back. resize() puts the centre there. */
   function fit(box: Box3, az: number, pol: number, fov: number, margin = 1.06): Shot {
-    const c = box.getCenter(new Vector3()), aspect = persp.aspect, probe = new PerspectiveCamera(fov, aspect, 0.01, 1000);
+    const c = box.getCenter(new Vector3()), free = clear(), aspect = persp.aspect, probe = new PerspectiveCamera(fov, aspect, 0.01, 1000);
     const s: Shot = { x: c.x, y: c.y, z: c.z, az, pol, h: box.getSize(new Vector3()).length(), fov }, v = new Vector3();
     const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z));
     for (let n = 0; n < 12; n++) {
@@ -709,10 +719,17 @@ export function createViewport(
       }
       v.set(((l + r) / 2) * (s.h / 2) * aspect, ((b + t) / 2) * (s.h / 2), 0).applyQuaternion(probe.quaternion);
       s.x += v.x; s.y += v.y; s.z += v.z;
-      s.h *= Math.max((r - l) / 2, (t - b) / 2) * margin;
+      s.h *= Math.max((r - l) / 2 / free.w, (t - b) / 2 / free.h) * margin;
     }
     return s;
   }
+  /** Where the follow camera aims: at the robot, but in an open field no nearer the edge than keeps the field in the picture. */
+  const aimAt = (p: Pose): { x: number; y: number } => {
+    if (!env?.chase) return { x: p.x, y: p.y };
+    const keep = (v: number, size: number, m: number) => Math.min(Math.max(v, Math.min(m, size / 2)), size - Math.min(m, size / 2));
+    const { h } = env.chase, { x, y } = world!.size_m;
+    return { x: keep(p.x, x, h * Math.min(0.42, 0.3 * persp.aspect)), y: keep(p.y, y, h * 0.36) }; // a phone sees a narrow strip
+  };
   const room = (top: number) => new Box3(new Vector3(-0.18, -0.18, -0.12), new Vector3(world!.size_m.x + 0.18, world!.size_m.y + 0.18, top));
   function home(): { az: number; pol: number; z: number } {
     const { position: p, target: t } = env!.home, d = new Vector3(p[0] - t[0], p[1] - t[1], p[2] - t[2]);
@@ -733,7 +750,7 @@ export function createViewport(
     } else if (v === "top") fly(fit(room(0), -90, 0, FLAT_FOV, 1.12), true);
     else if (v === "follow") {
       const p = shown?.pose ?? world.start, now = shot();
-      fly({ x: p.x, y: p.y, z: 0.12, az: now.pol < 20 ? h.az : now.az, pol: 58, h: 3.4, fov: FOV }, false, 600);
+      fly({ ...aimAt(p), z: 0.12, az: now.pol < 20 ? h.az : now.az, pol: 58, h: 4.2, ...env.chase, fov: FOV }, false, 600);
     } else if (v === "fit") {
       const o = selected === "robot" ? robot!.object : selected ? bodies.get(selected) : null, now = shot();
       const box = o ? new Box3().setFromObject(o).expandByScalar(0.35) : room(1.1);
@@ -752,21 +769,34 @@ export function createViewport(
     finder.classList.remove("on");
     fly(fit(room(1.1), Math.atan2(y, x) / DEG, z ? (x && y ? 54.7 : 45) : 80, FOV), false);
   });
-  el.append(cubeView.el);
+  // Any other view leaves the robot: this is the way back to it.
+  const chase = document.createElement("button");
+  chase.type = "button";
+  chase.className = "vp-chase";
+  chase.append(icon("follow"), "Следи го роботот");
+  chase.onclick = () => setView("follow");
+  el.append(cubeView.el, chase);
 
-  /** The camera on the robot's bow, a little above the floor, as the pack's camera sees. */
-  function seat(p: Pose) {
-    const c = Math.cos(p.heading_deg * DEG), s = Math.sin(p.heading_deg * DEG);
-    // Level, at the height the pack states: the model turns pixels into angles and distances with it.
-    const z = pack?.camera?.height_m ?? 0.1;
-    eye.position.set(p.x + c * 0.1, p.y + s * 0.1, z);
-    eye.lookAt(p.x + c * 1.1, p.y + s * 1.1, z);
+  /** The robot's camera where the pack says it is, pointing where its head points: places are worked out with the same numbers (memory.ts). */
+  function seat(p: Pose, h: Head) {
+    const at = pack?.camera?.ahead_m ?? 0.1, z = pack?.camera?.height_m ?? 0.1;
+    const yaw = (p.heading_deg + h.pan_deg) * DEG, tilt = h.tilt_deg * DEG;
+    eye.position.set(p.x + Math.cos(p.heading_deg * DEG) * at, p.y + Math.sin(p.heading_deg * DEG) * at, z);
+    eye.lookAt(eye.position.x + Math.cos(yaw) * Math.cos(tilt), eye.position.y + Math.sin(yaw) * Math.cos(tilt), z + Math.sin(tilt));
     eye.updateMatrixWorld();
+  }
+  /** The head as drawn: it swings to where the simulator has already put it. */
+  let gaze: Head = { pan_deg: 0, tilt_deg: 0 };
+  function swing(to: Head, dt: number): boolean {
+    const off = Math.abs(to.pan_deg - gaze.pan_deg) + Math.abs(to.tilt_deg - gaze.tilt_deg);
+    const k = off < 0.3 || calm.matches ? 1 : 1 - Math.exp(-dt / 0.12);
+    gaze = { pan_deg: lerp(gaze.pan_deg, to.pan_deg, k), tilt_deg: lerp(gaze.tilt_deg, to.tilt_deg, k) };
+    return off > 0;
   }
 
   /** The lens the pack describes: what the model gets is what the visitor sees. */
-  function lens(p: Pose, aspect: number) {
-    seat(p);
+  function lens(p: Pose, aspect: number, h = gaze) {
+    seat(p, h);
     eye.aspect = aspect;
     eye.fov = (2 * Math.atan(Math.tan(((pack?.camera?.hfov_deg ?? 62.2) * DEG) / 2) / aspect)) / DEG;
     eye.updateProjectionMatrix();
@@ -791,8 +821,7 @@ export function createViewport(
     if (glide) {
       const { a, b, at, ms, flat } = glide, t = Math.min(1, (now - at) / ms), k = ease(t);
       if (view === "follow" && shown) {
-        b.x = shown.pose.x;
-        b.y = shown.pose.y;
+        Object.assign(b, aimAt(shown.pose));
       }
       const s = { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), az: lerp(a.az, b.az, k), pol: lerp(a.pol, b.pol, k), h: a.h * (b.h / a.h) ** k, fov: lerp(a.fov, b.fov, k) };
       if (t < 1) stand(s, false);
@@ -806,7 +835,7 @@ export function createViewport(
     if (view === "robot") return false;
     let moved = false;
     if (view === "follow" && shown) {
-      const t = controls.target, k = 1 - Math.exp(-dt * 2.6), dx = (shown.pose.x - t.x) * k, dy = (shown.pose.y - t.y) * k;
+      const t = controls.target, k = 1 - Math.exp(-dt * 2.6), to = aimAt(shown.pose), dx = (to.x - t.x) * k, dy = (to.y - t.y) * k;
       if (Math.hypot(dx, dy) > 2e-5) {
         t.x += dx; t.y += dy;
         camera.position.x += dx; camera.position.y += dy;
@@ -892,8 +921,9 @@ export function createViewport(
     renderer.setSize(w, h, false);
     persp.aspect = w / h;
     Object.assign(ortho, { left: -2 * persp.aspect, right: 2 * persp.aspect, top: 2, bottom: -2 });
-    ortho.updateProjectionMatrix();
-    persp.updateProjectionMatrix();
+    // What the camera aims at lands in the middle of the free part, not behind a pane.
+    const free = clear();
+    for (const c of [persp, ortho]) c.setViewOffset(w, h, (-free.x * w) / 2, (free.y * h) / 2, w, h);
     if (keep) {
       const still = calm.matches, v = view as ViewName;
       setView(v);
@@ -926,19 +956,16 @@ export function createViewport(
     const s = source();
     build(s);
     let busy = blend(s, now, dt);
-    const drawn: SimState = { ...s, pose: shown!.pose, action: shown!.action, held: shown!.held };
+    busy = swing(s.head, dt) || busy;
+    const drawn: SimState = { ...s, pose: shown!.pose, action: shown!.action, held: shown!.held, head: gaze };
     const inHand = drawn.held ?? (drawn.action?.binding === "attach" ? drawn.action.target : null), held = s.entities.find((e) => e.id === inHand) ?? null;
     busy = robot.update(drawn, held, now) || busy;
     busy = floor.update(drawn, deps.distance(), now) || busy;
     busy = steer(now, dt) || busy || !!back;
     const through = view === "robot" ? eye : camera;
-    if (view === "robot") {
-      seat(shown!.pose);
-      eye.aspect = persp.aspect;
-      eye.fov = 52;
-      eye.updateProjectionMatrix();
-    }
+    if (view === "robot") lens(shown!.pose, persp.aspect);
     busy = env.update(through, now) || busy;
+    busy = env.sync?.(s, now) || busy;
     if (!busy && !dirty) return;
     dirty = false;
     frames++;
@@ -961,6 +988,7 @@ export function createViewport(
     }
     annotate();
     cubeView.update(camera);
+    chase.hidden = view === "follow";
   }
   requestAnimationFrame(frame);
   if (import.meta.env.DEV) Object.assign(window, { __viewport: { get frames() { return frames; }, info: renderer.info, scene, shot, get camera() { return camera; } } });
@@ -989,8 +1017,9 @@ export function createViewport(
       // Around the room the grid lies on the table the model stands on, not at floor height.
       const table = grid(w, false), extent = new Box3().setFromObject(env.group);
       table.position.z = Math.min(0, extent.min.z) + 0.001;
-      top = extent.max.z;
-      lines = new Group().add(grid(w, true), table);
+      top = env.height ?? extent.max.z;
+      lines = new Group();
+      if (env.height === undefined) lines.add(grid(w, true), table);
       scene.add(env.group, robot.object, drawing.group, lines);
       (scene.background as CanvasTexture | null)?.dispose();
       scene.background = backdrop(env.background);
@@ -1042,13 +1071,13 @@ export function createViewport(
       out.height = height;
       const size = renderer.getDrawingBufferSize(new Vector2()), k = Math.min(1, size.x / width, size.y / height), w = Math.floor(width * k), h = Math.floor(height * k), ratio = renderer.getPixelRatio();
       const s = source();
-      lens(s.pose, width / height);
+      lens(s.pose, width / height, s.head);
       // The screen trails the simulator by a step, and the model must not: a cube gripped just now is not on the floor any more.
       const trailing = s.entities.flatMap((e) => {
         const o = e.kind === "zone" ? undefined : bodies.get(e.id);
         if (!o) return [];
         const was = o.position.clone();
-        o.position.set(e.x, e.y, (e.size_m ?? 0) / 2);
+        o.position.set(e.x, e.y, env?.entity ? 0 : (e.size_m ?? 0) / 2);
         return [() => o.position.copy(was)];
       });
       const now = performance.now();

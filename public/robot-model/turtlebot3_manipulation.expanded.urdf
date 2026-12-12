@@ -972,7 +972,7 @@
 
   <gazebo>
     <plugin name="gazebo_ros2_control" filename="libgazebo_ros2_control.so">
-      <parameters>/private/tmp/claude-501/s/628495600779/scratchpad/xacrotest/pkg/turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml</parameters>
+      <parameters>turtlebot3_manipulation_bringup/config/gazebo_controller_manager.yaml</parameters>
     </plugin>
   </gazebo>
 

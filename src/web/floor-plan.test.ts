@@ -6,6 +6,7 @@ import { parseWorld } from "../sim/world.ts";
 import { PLANS, VERDICTS, landing } from "./dev/fixture.ts";
 import { crossing, drawPlan } from "./floor-plan.ts";
 import { schedule } from "./landing.ts";
+import { drawnLanding } from "./scale.ts";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const pack = parse(read("packs/classroom-rover.yaml")) as Pack, world = parseWorld(read("worlds/classroom.yaml"));
@@ -64,4 +65,15 @@ test("the robot ends where its last move ends, whatever pose the trace gives a g
   const { x, y } = world.entities.find((e) => e.id === "green_zone")!;
   const end = draw("sequence", { ...v, trace: v.trace.map((t, i) => (i === 3 ? { ...t, pose: { x, y, heading_deg: 0 } } : t)) }).end!.p;
   expect(end).toEqual(there);
+});
+
+// The farm is drawn smaller than it is. The first path once went 3.6 times too far, straight through the trees.
+test("a plan in a scaled-down world ends where its target is drawn", () => {
+  const { steps, duration_ms } = schedule(PLANS.sequence), l = { ...landing("sequence", world, steps, duration_ms), verdict: VERDICTS.sequence };
+  const small = drawnLanding(l, pack, 4).verdict.trace;
+  expect(small.length).toBeGreaterThan(0);
+  small.forEach((t, i) => {
+    const real = l.verdict.trace[i]!.pose;
+    if (t.pose !== "unknown" && real !== "unknown") expect([t.pose.x * 4, t.pose.y * 4]).toEqual([expect.closeTo(real.x), expect.closeTo(real.y)]);
+  });
 });

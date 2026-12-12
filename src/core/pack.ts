@@ -46,7 +46,7 @@ const PACK_SCHEMA: Json = obj(
     camera: {
       oneOf: [
         { type: "null" },
-        obj(["width", "height"], { width: int(), height: int(), hfov_deg: num({ exclusiveMinimum: 0, exclusiveMaximum: 180 }), height_m: pos() }),
+        obj(["width", "height"], { width: int(), height: int(), hfov_deg: num({ exclusiveMinimum: 0, exclusiveMaximum: 180 }), height_m: pos(), ahead_m: num(), tilt_deg: num({ minimum: -80, maximum: 80 }) }),
       ],
     },
     safety: obj(["geofence", "stop_when", "max_sensor_age_ms"], {
@@ -80,7 +80,7 @@ const PACK_SCHEMA: Json = obj(
         turn_dps: pos(),
         gripper_max_m: pos(),
       }),
-      bindings: { type: "object", additionalProperties: { enum: ["attach", "detach", "wait", "say"] } },
+      bindings: { type: "object", additionalProperties: { enum: ["attach", "detach", "wait", "say", "inspect", "spray", "look"] } },
     }),
   },
   {
@@ -106,6 +106,7 @@ const PACK_SCHEMA: Json = obj(
         confirm: ref("actions"),
         forbid: list({ type: "string" }),
         max_plan_distance_m: pos(),
+        stand_m: pos(),
         ...Object.fromEntries(NUMBERS.map((k) => [k, num()])),
       }),
       param: obj(["type"], { type: { enum: ["number", "integer", "enum", "boolean", "string", "entity"] } }, {

@@ -1,7 +1,7 @@
 // The headless kinematic simulator: plain data and functions, no rendering, no node, no DOM.
 // Fixed 50 ms step, deterministic: the same inputs give a bit-identical state.
-import type { Entity, Observation, Pack, Pose, Scalar } from "../core/types.ts";
-import type { Obstacle, World, WorldEntity } from "./world.ts";
+import type { Entity, Head, Observation, Pack, Pose, Scalar } from "../core/types.ts";
+import type { FieldConditions, Obstacle, World, WorldEntity } from "./world.ts";
 import type { Setup } from "./sim-driver.ts";
 
 export const STEP_MS = 50;
@@ -14,7 +14,9 @@ export const DROP_AHEAD_M = 0.1;
 const RAMP_S = 0.15;
 const BATTERY_PER_M = 0.5;
 
-export const KNOWN_SENSORS = ["distance_front_m", "holding", "object_in_reach", "bumper", "battery_pct"];
+export const KNOWN_SENSORS = ["distance_front_m", "holding", "object_in_reach", "bumper", "battery_pct", "trap_in_reach", "moths", "row_due", "tank_l", "wind_mps"];
+/** A trap is read from its own spot in front of the row, at most this far off it. */
+const TRAP_M = 0.6;
 
 export type SimPhase =
   | {
@@ -31,13 +33,13 @@ export type SimPhase =
       lost_m: number;
     }
   | { kind: "rotate"; o_deg: number; dir: 1 | -1; total_deg: number; vmax: number; dur_ms: number; el_ms: number }
-  | { kind: "hold"; dur_ms: number; el_ms: number; effect: { op: "attach"; entity: string } | { op: "detach" } | null }
+  | { kind: "hold"; dur_ms: number; el_ms: number; effect: { op: "attach" | "inspect"; entity: string } | { op: "detach" } | { op: "look"; to: Head } | null }
   | { kind: "fail"; error: string };
 
 /** The running action. name, binding, target and progress (0..1) are for drawing; phases are the motion. */
 export type SimAction = {
   name: string;
-  binding: "attach" | "detach" | "wait" | "say" | null;
+  binding: "attach" | "detach" | "wait" | "say" | "inspect" | "spray" | "look" | null;
   target: string | null;
   progress: number;
   phases: SimPhase[];
@@ -54,6 +56,22 @@ export type SimState = {
   battery_pct: number;
   bumper: boolean;
   action: SimAction | null;
+  /** Where the camera points. It turns by itself and comes back to the front when the robot drives. */
+  head: Head;
+  field: FieldState | null;
+};
+
+/** One line of the treatment register: what was measured and done, for one row. */
+export type Treatment = { row: string; moths: number; litres: number; trees: number; of: number; closed: boolean; from_t: number; to_t: number };
+export type FieldState = {
+  conditions: FieldConditions;
+  tank_l: number;
+  /** The last trap read, -1 before the first, and every count so far by row. */
+  moths: number;
+  counts: Record<string, number>;
+  /** By row: which trees got spray. */
+  wet: Record<string, boolean[]>;
+  register: Treatment[];
 };
 
 // ---------------------------------------------------------------- geometry
@@ -166,6 +184,8 @@ function profileAt(total: number, vmax: number, tSec: number, durMs: number): nu
 
 // ---------------------------------------------------------------- state
 
+const restHead = (pack: Pack): Head => ({ pan_deg: 0, tilt_deg: pack.camera?.tilt_deg ?? 0 });
+
 export function createState(world: World, pack: Pack, setup?: Setup): SimState {
   const state: SimState = {
     t: 0,
@@ -176,6 +196,13 @@ export function createState(world: World, pack: Pack, setup?: Setup): SimState {
     battery_pct: 100,
     bumper: false,
     action: null,
+    head: restHead(pack),
+    field: world.field
+      ? {
+          conditions: { ...world.field }, tank_l: world.field.tank_l, moths: -1, counts: {}, register: [],
+          wet: Object.fromEntries(world.obstacles.filter((o) => o.trees).map((o) => [o.id, new Array<boolean>(o.trees!).fill(false)])),
+        }
+      : null,
   };
   if (setup?.pose) state.pose = { ...setup.pose };
   for (const [id, to] of Object.entries(setup?.entities ?? {})) {
@@ -317,6 +344,45 @@ function detachHeld(state: SimState, world: World, pack: Pack): void {
   }
 }
 
+// ---------------------------------------------------------------- the field: traps, rows and the nozzles
+
+/** The trap whose reading spot the robot stands on: near enough for its camera to count what hangs in it. */
+export const trapInReach = (state: SimState): WorldEntity | null =>
+  state.entities.find((e) => e.trap && Math.hypot(e.x - state.pose.x, e.y - state.pose.y) <= TRAP_M) ?? null;
+
+/** Rows over the threshold and not finished yet that the nozzles reach from here. The others stay shut: that is the whole point. */
+export function dueRows(state: SimState): Obstacle[] {
+  const f = state.field;
+  if (!f) return [];
+  return state.obstacles.filter((o) => {
+    if (!o.trees || (f.counts[o.id] ?? 0) < f.conditions.threshold || f.register.some((r) => r.row === o.id && r.closed)) return false;
+    const { u, v } = toBox(o, state.pose.x, state.pose.y);
+    return Math.abs(u) <= f.conditions.reach_m && Math.abs(v) <= o.d / 2 + f.conditions.reach_m;
+  });
+}
+
+/** One step of driving with the nozzles open: wets the trees beside the robot and writes the register. */
+function sprayStep(state: SimState, metres: number): void {
+  const f = state.field;
+  if (!f) return;
+  for (const row of dueRows(state)) {
+    const { v } = toBox(row, state.pose.x, state.pose.y), gap = row.d / row.trees!;
+    const wet = f.wet[row.id]!;
+    let line = f.register.find((r) => r.row === row.id);
+    if (Math.abs(v) > row.d / 2) { // before the first tree and after the last the nozzles are shut
+      if (line && wet.every(Boolean)) line.closed = true; // done: no alley sprays it a second time
+      continue;
+    }
+    wet.forEach((_, i) => { if (Math.abs(v - ((i + 0.5) * gap - row.d / 2)) <= gap * 0.6) wet[i] = true; });
+    const litres = Math.min(f.tank_l, metres * f.conditions.l_per_m);
+    f.tank_l -= litres;
+    if (!line) f.register.push((line = { row: row.id, moths: f.counts[row.id]!, litres: 0, trees: 0, of: wet.length, closed: false, from_t: state.t, to_t: state.t }));
+    line.litres += litres;
+    line.trees = wet.filter(Boolean).length;
+    line.to_t = state.t;
+  }
+}
+
 // ---------------------------------------------------------------- sensors and observation
 
 const CORRIDOR_RAYS = 17; // every 2.75 cm for a 0.22 m radius: thinner than any table leg that matters
@@ -358,11 +424,29 @@ export function sensorValues(state: SimState, world: World, pack: Pack): Record<
       out[name] = state.bumper;
     } else if (name === "battery_pct") {
       out[name] = spec.type === "number" ? clamp(state.battery_pct, spec.min, spec.max) : state.battery_pct;
+    } else if (name === "trap_in_reach") {
+      out[name] = trapInReach(state) !== null;
+    } else if (name === "moths") {
+      out[name] = state.field?.moths ?? null;
+    } else if (name === "row_due") {
+      out[name] = dueRows(state).length > 0;
+    } else if (name === "tank_l") {
+      out[name] = state.field?.tank_l ?? null;
+    } else if (name === "wind_mps") {
+      out[name] = state.field?.conditions.wind_mps ?? null;
     } else {
       out[name] = null; // a sensor the simulator does not know
     }
   }
   return out;
+}
+
+/** What the robot knows about a trap's row. The count stays unknown until it was read. */
+function trapNote(state: SimState, e: WorldEntity): string {
+  const f = state.field!, row = e.trap!.row, n = f.counts[row];
+  if (n === undefined) return "not read yet";
+  const wet = f.wet[row] ?? [], done = wet.filter(Boolean).length;
+  return n < f.conditions.threshold ? `${n} moths: below the threshold, do not spray ${row}` : `${n} moths: ${row} must be sprayed, ${done} of ${wet.length} trees done`;
 }
 
 export function observation(state: SimState, world: World, pack: Pack): Observation {
@@ -380,7 +464,7 @@ export function observation(state: SimState, world: World, pack: Pack): Observat
     };
   };
   const entities: Entity[] = [
-    ...state.entities.map((e) => located(e, e.kind)),
+    ...state.entities.map((e) => ({ ...located(e, e.kind), ...(e.trap ? { note: trapNote(state, e) } : {}) })),
     // What an all-round lidar maps. Without it the model plans straight through the furniture.
     ...state.obstacles.map((o) => {
       const c = Math.abs(Math.cos((o.heading_deg * Math.PI) / 180));
@@ -393,6 +477,7 @@ export function observation(state: SimState, world: World, pack: Pack): Observat
     sensors: sensorValues(state, world, pack),
     pose: pack.pose ? { ...state.pose } : null,
     entities,
+    ...(pack.camera ? { head: { ...state.head } } : {}),
   };
 }
 
@@ -499,8 +584,9 @@ export function startAction(
           : (e.radius_m ?? 0) / 2
         : radius(pack) + DROP_AHEAD_M;
     const travel = Math.max(0, dist - stand);
-    act([rotatePhase(Math.abs(bearing), bearing < 0 ? -1 : 1, turnRate(pack)), translatePhase(travel, 1, speed(pack))], {
-      target,
+    const spraying = sim.bindings[name] === "spray"; // the nozzles are open on the way there, and it drives slower
+    act([rotatePhase(Math.abs(bearing), bearing < 0 ? -1 : 1, turnRate(pack)), translatePhase(travel, 1, speed(pack) * (spraying ? 0.7 : 1))], {
+      target, ...(spraying ? { binding: "spray" } : {}),
     });
     return;
   }
@@ -524,10 +610,23 @@ export function startAction(
     act([{ kind: "hold", dur_ms: 1000, el_ms: 0, effect: { op: "detach" } }], { binding, target: state.held });
     return;
   }
+  if (binding === "inspect") {
+    const trap = trapInReach(state);
+    if (!trap) return act([{ kind: "fail", error: "no trap is in reach" }], { binding });
+    // It hangs on the first tree of its row, so the camera turns there before it counts.
+    const row = state.obstacles.find((o) => o.id === trap.trap!.row)!;
+    const bearing = wrapDeg((Math.atan2(row.y - row.d / 2 - state.pose.y, row.x - state.pose.x) * 180) / Math.PI - state.pose.heading_deg);
+    act([rotatePhase(Math.abs(bearing), bearing < 0 ? -1 : 1, turnRate(pack)), { kind: "hold", dur_ms: 2000, el_ms: 0, effect: { op: "inspect", entity: trap.id } }], { binding, target: trap.id });
+    return;
+  }
   if (binding === "wait") {
     const key = Object.entries(cap.params).find(([, p]) => p.type === "number" || p.type === "integer")?.[0];
     if (key === undefined) throw new Error(`sim: "${name}" is bound to wait but has no numeric parameter`);
     act([{ kind: "hold", dur_ms: numArg(key) * 1000, el_ms: 0, effect: null }], { binding });
+    return;
+  }
+  if (binding === "look") {
+    act([{ kind: "hold", dur_ms: 700, el_ms: 0, effect: { op: "look", to: { pan_deg: numArg("pan_deg"), tilt_deg: numArg("tilt_deg") } } }], { binding });
     return;
   }
   act([{ kind: "hold", dur_ms: 1000, el_ms: 0, effect: null }], { binding });
@@ -555,6 +654,7 @@ function advance(
   ph.el_ms += STEP_MS;
   const t = Math.min(ph.el_ms, ph.dur_ms) / 1000;
 
+  if (ph.kind === "translate" || ph.kind === "rotate") state.head = restHead(pack);
   if (ph.kind === "translate") {
     const s = profileAt(ph.total_m, ph.vmax, t, ph.dur_ms);
     const want = s - ph.lost_m;
@@ -568,6 +668,7 @@ function advance(
         // obstacle, so only a move that has never been blocked clears the bumper.
         if (ph.lost_m === 0) state.bumper = false;
         state.battery_pct = Math.max(0, state.battery_pct - BATTERY_PER_M * stepM);
+        if (state.action?.binding === "spray") sprayStep(state, stepM);
       } else {
         ph.lost_m = s - ph.applied_m;
         state.bumper = true;
@@ -591,6 +692,11 @@ function advance(
     if (!e) return { finished: true, error: `"${effect.entity}" is gone` };
     state.held = e.id;
     syncHeld(state, pack);
+  } else if (effect?.op === "inspect") {
+    const trap = state.entities.find((x) => x.id === effect.entity)?.trap;
+    if (trap && state.field) state.field.counts[trap.row] = state.field.moths = trap.moths;
+  } else if (effect?.op === "look") {
+    state.head = { ...effect.to };
   } else if (effect?.op === "detach") {
     detachHeld(state, world, pack);
   }

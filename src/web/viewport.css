@@ -39,6 +39,9 @@
 .vp-peek span::before { content: ""; position: absolute; left: 8px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #ff5a4f; }
 
 .viewcube { position: absolute; top: 62px; right: 66px; width: 0; height: 0; z-index: 1; isolation: isolate; }
+.vp-chase { position: absolute; top: 134px; right: 16px; z-index: 1; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px 0 10px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 8px 20px -10px rgb(26 35 46 / 0.4); color: var(--ink); font: 500 14px/1 var(--child); cursor: pointer; }
+.vp-chase:hover { background: #eef2f6; }
+.vp-chase[hidden] { display: none; }
 .viewcube-body { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
 .viewcube-face {
   position: absolute; width: 62px; height: 62px; display: grid; grid-template: 13px 1fr 13px / 13px 1fr 13px; transform-origin: 0 0;

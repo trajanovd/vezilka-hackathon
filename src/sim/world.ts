@@ -16,6 +16,8 @@ export type Obstacle = {
   heading_deg: number;
   /** Part of the building: the visitor may not move it. Wall tiles are fixed. */
   fixed: boolean;
+  /** A row of this many plants along d, so the simulator knows which of them were sprayed. */
+  trees?: number;
 };
 
 /** kind "object" carries size_m (its width; collision radius size_m / 2), kind "zone" carries radius_m. */
@@ -31,6 +33,23 @@ export type WorldEntity = {
   grippable: boolean;
   pushable: boolean;
   fixed: boolean;
+  /** An insect trap: the row (an obstacle id) it stands for, and what hangs in it until somebody reads it. */
+  trap?: { row: string; moths: number };
+};
+
+/** What a sprayer needs to know about the field. */
+export type FieldConditions = {
+  wind_mps: number;
+  tank_l: number;
+  /** Moths in one trap from which a row is treated. */
+  threshold: number;
+  /** Litres for one metre of one row, seen from one side. */
+  l_per_m: number;
+  /** How far from the robot's centre the nozzles still reach a row. */
+  reach_m: number;
+  /** What is sprayed, as the register names it. */
+  product_mk: string;
+  pest_mk: string;
 };
 
 /** x,y is the lower-left corner here, unlike obstacles and entities. Drawing only. */
@@ -46,6 +65,7 @@ export type World = {
   obstacles: Obstacle[];
   entities: WorldEntity[];
   rooms: Room[];
+  field?: FieldConditions;
 };
 
 const WALL_COLOR = "#B4ADA1";
@@ -186,9 +206,15 @@ export function parseWorld(yamlText: string): World {
       color: text(o["color"], OBSTACLE_COLOR),
       heading_deg: o["heading_deg"] === undefined ? 0 : num(o["heading_deg"], `obstacles[${i}].heading_deg`),
       fixed: flag(o["fixed"], `obstacles[${i}].fixed`, false),
+      ...(o["trees"] === undefined ? {} : { trees: num(o["trees"], `obstacles[${i}].trees`, 1) }),
     });
   }
 
+  const trapOf = (t: Record<string, unknown>, path: string) => {
+    const row = str(t["row"], `${path}.row`);
+    if (!obstacles.some((x) => x.id === row && x.trees)) bad(`${path}.row`, `"${row}" is not a row of trees`);
+    return { row, moths: num(t["moths"], `${path}.moths`, 0) };
+  };
   const entities: WorldEntity[] = [];
   for (const [i, v] of arr(raw["entities"], "entities").entries()) {
     const o = rec(v, `entities[${i}]`);
@@ -212,8 +238,19 @@ export function parseWorld(yamlText: string): World {
       grippable,
       pushable: flag(o["pushable"], `entities[${i}].pushable`, grippable),
       fixed: flag(o["fixed"], `entities[${i}].fixed`, false),
+      ...(o["trap"] === undefined ? {} : { trap: trapOf(rec(o["trap"], `entities[${i}].trap`), `entities[${i}].trap`) }),
     });
   }
+  const f = raw["field"] === undefined ? null : rec(raw["field"], "field");
+  const field: FieldConditions | null = f && {
+    wind_mps: num(f["wind_mps"], "field.wind_mps", 0),
+    tank_l: num(f["tank_l"], "field.tank_l", 0),
+    threshold: num(f["threshold"], "field.threshold", 1),
+    l_per_m: num(f["l_per_m"], "field.l_per_m", 0),
+    reach_m: num(f["reach_m"], "field.reach_m", 0.1),
+    product_mk: str(f["product_mk"], "field.product_mk"),
+    pest_mk: str(f["pest_mk"], "field.pest_mk"),
+  };
 
   const rooms: Room[] = arr(raw["rooms"], "rooms").map((v, i) => {
     const o = rec(v, `rooms[${i}]`);
@@ -234,5 +271,5 @@ export function parseWorld(yamlText: string): World {
   }
 
   if (problems.length > 0) throw new Error(`world ${typeof raw["id"] === "string" ? raw["id"] : "?"}: ${problems.join("; ")}`);
-  return { world: 1, id, title_mk, size_m, start, packs, obstacles, entities, rooms };
+  return { world: 1, id, title_mk, size_m, start, packs, obstacles, entities, rooms, ...(field ? { field } : {}) };
 }

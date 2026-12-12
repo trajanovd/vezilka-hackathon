@@ -688,6 +688,7 @@ describe("a policy instead of the chat model", () => {
     expect(doc.steps).toEqual([
       { op: "do", action: "turn", args: { angle_deg: 10 } },
       { op: "do", action: "drive", args: { distance_m: 0.3 } },
+      { op: "do", action: "grip", args: {} },
     ]);
     expect(doc.say).toContain("сврти");
     expect(h.chats().length).toBe(0);

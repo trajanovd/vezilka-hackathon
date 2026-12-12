@@ -7,6 +7,7 @@ import type { Cond, DoStep, Pack, Pose, Rect, Step } from "../core/types.ts";
 import type { Obstacle, World } from "../sim/world.ts";
 import type { Landing } from "./contracts.ts";
 import { walk } from "./landing.ts";
+import { metres } from "./scale.ts";
 import { ADVANCE, LOCK, Pen, SPEECH, TONE, add, arc, dist, left, lerp, polar, unit, type P, type Style } from "./floor-ink.ts";
 
 /** Items that are not steps. */
@@ -17,7 +18,6 @@ const GRIP_AHEAD = 0.1;
 const STROKE = 0.009, THIN = 0.0026, EM = 0.135;
 const BALLOON = 0.082;
 
-export const metres = (v: number): string => v.toFixed(2).replace(".", ",");
 
 export type PlanDrawing = {
   pen: Pen;
@@ -78,7 +78,7 @@ function marks(l: Landing, pack: Pack, front: number | null): Mark[] {
     // A go_to is checked to the target itself; the robot stops in front of it, facing it.
     const from = froms[0];
     if (target && from && entry && (!to || dist(to.p, [target.x, target.y]) < 0.06)) {
-      const goal: P = [target.x, target.y], stand = pack.robot.radius_m + GRIP_AHEAD, d = dist(from.p, goal), u = unit(from.p, goal);
+      const goal: P = [target.x, target.y], stand = target.kind === "zone" && !pack.sim?.body.gripper ? (target.radius_m ?? 0) / 2 : pack.robot.radius_m + GRIP_AHEAD, d = dist(from.p, goal), u = unit(from.p, goal);
       to = { p: lerp(from.p, goal, Math.max(0, d - stand) / (d || 1)), deg: (Math.atan2(u[1], u[0]) * 180) / Math.PI };
     }
     out.push({ path, n: number.get(path)!, step, froms, to, ok: entry?.ok ?? true, pass });

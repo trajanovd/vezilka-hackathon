@@ -83,6 +83,10 @@ function checkObservation(raw: unknown): { ok: false; reason: string } | { ok: t
       if (!isNum(v)) return { ok: false, reason: `entity ${e.id}.${key} is not a number` };
       out[key] = v;
     }
+    if (e.note !== undefined) {
+      if (!isStr(e.note, 160)) return { ok: false, reason: `entity ${e.id}.note is not a short text` };
+      out.note = e.note;
+    }
     entities.push(out);
   }
   return { ok: true, obs: { t: isNum(raw.t) ? raw.t : 0, sensors, pose, entities } };
@@ -126,13 +130,17 @@ export function checkPlanInput(
   }
   if (raw.history !== undefined) {
     if (!Array.isArray(raw.history)) return { ok: false, reason: "history is not an array" };
-    input.history = raw.history.slice(-3).map((h) => {
+    input.history = raw.history.slice(-8).map((h) => {
       if (typeof h !== "string") throw badBody("history line is not a string");
       return oneLine(h, 300);
     });
   }
   if (raw.mode === "goal" && raw.think === true) input.think = true;
-  if (raw.mode === "vla" && isNum(raw.looked_deg) && raw.looked_deg >= 0) input.looked_deg = raw.looked_deg;
+  if (raw.mode === "vla" && raw.memory !== undefined) {
+    // Names in it were written by the model about the person's words, so it is data like the instruction.
+    if (!isStr(raw.memory, 2000)) return { ok: false, reason: "memory is not a short text" };
+    input.memory = raw.memory.replace(/<{2,}/g, "<").replace(/>{2,}/g, ">");
+  }
   if (raw.left !== undefined) {
     const l = raw.left;
     if (!isObj(l) || !isNum(l.cycles) || !isNum(l.actions) || !isNum(l.distance_m) || !isNum(l.time_s) || !isNum(l.model_calls)) {

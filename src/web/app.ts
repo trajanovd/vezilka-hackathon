@@ -12,6 +12,7 @@ import * as data from "./data.ts";
 import { environment } from "./env/index.ts";
 import { schedule } from "./landing.ts";
 import { createPacer } from "./pacer.ts";
+import { inMetres } from "./scale.ts";
 import { createSpeaker } from "./voice.ts";
 
 type Any = (data: never, e?: Event) => void;
@@ -26,6 +27,12 @@ export function unmet(final: Final, s: SimState): string[] {
   const off = e && z ? Math.hypot(e.x - z.x, e.y - z.y) : 0;
   if (e && z && off > (z.radius_m ?? 0)) out.push(`${e.name_mk}: ${comma(off)} m до ${z.name_mk}`);
   if (final.holding !== undefined && final.holding !== (s.held !== null)) out.push(final.holding ? "Роботот не држи предмет." : "Роботот сè уште го држи предметот.");
+  for (const [row, wet] of Object.entries(s.field?.wet ?? {})) {
+    const name = s.obstacles.find((o) => o.id === row)?.name_mk ?? row, done = wet.filter(Boolean).length;
+    if (!final.rows_sprayed) break;
+    if (final.rows_sprayed.includes(row)) { if (done < wet.length) out.push(`${name}: испрскани ${done} од ${wet.length} дрвја`); }
+    else if (done > 0) out.push(`${name}: испрскан, а не требаше`);
+  }
   if (final.pose && !out.length) out.push("Роботот не е на бараното место.");
   return out;
 }
@@ -70,7 +77,7 @@ export async function createApp(
   const TEMPO = { check_ms: 1600, rest_ms: 1400 };
   let restUntil = 0;
 
-  const viewport = makeViewport({
+  const viewport = inMetres(makeViewport)({
     pick: (id) => app.do.select(id),
     move: (id, to) => app.do.move(id, to),
     cursor: (cursor) => set({ cursor }),
@@ -116,8 +123,8 @@ export async function createApp(
   const finish = () => {
     const final = ui.mission?.expect.final;
     if (!final || source === "manual") return;
-    // In camera mode people ask for other things than the mission does.
-    if (ui.mode === "vla" && !same(asked, ui.mission?.goal ?? "")) return;
+    // In the looping modes people ask for other things than the mission does.
+    if (ui.mode !== "command" && !same(asked, ui.mission?.goal ?? "")) return;
     const { ok } = checkFinal(final, driver.state);
     // Somebody who asked for another thing did not fail the mission.
     const own = [ui.mission!.goal ?? "", ...ui.mission!.suggest, ...ui.mission!.recorded.map((r) => r.text)];
@@ -268,8 +275,8 @@ export async function createApp(
     else if (brought && now.phase !== "running" && now.phase !== "planning") { brought = false; if (viewport.view === "follow") viewport.setView("iso"); }
   });
 
-  // What the robot sees, for as long as it works, and always in camera mode.
-  watchers.add((now) => viewport.peek(!!pack.camera && (now.mode === "vla" || (source !== "manual" && ["planning", "asking", "running"].includes(now.phase)))));
+  // A robot with a camera shows its eye all the time, idle included; driving it by hand is the visitor's own view.
+  watchers.add((now) => viewport.peek(!!pack.camera && (source !== "manual" || ["planning", "asking", "running"].includes(now.phase))));
 
   const app: App = {
     get pack() { return pack; },

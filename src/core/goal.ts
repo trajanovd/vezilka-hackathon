@@ -1,5 +1,6 @@
 import { runPlan } from "./executor.ts";
 import type { ExecDeps, ExecResult, Guarded, Usage } from "./executor.ts";
+import { canPlace, createMemory } from "./memory.ts";
 import { msg } from "./messages.mk.ts";
 import { plan } from "./planner.ts";
 import { validate } from "./validator.ts";
@@ -37,6 +38,8 @@ export type LoopDeps = {
   signal: AbortSignal;
 };
 
+/** Cycles the model is reminded of. With three it forgot what it had already delivered. */
+const HISTORY = 8;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /** One line per cycle, in the shape of section 4.3. */
@@ -52,12 +55,6 @@ function historyLine(n: number, run: ExecResult): string {
   });
   return `cycle ${n}: ${parts.join("; ")}`;
 }
-
-const turnedDeg = (doc: Plan, pack: Pack): number =>
-  doc.steps.reduce((sum, s) => {
-    const motion = s.op === "do" ? pack.capabilities[s.action]?.motion : undefined;
-    return s.op === "do" && motion?.kind === "rotate" ? sum + Math.abs(Number(s.args[motion.by])) : sum;
-  }, 0);
 
 /**
  * The observe-plan-act loop of section 6.4, for both loop modes. Returns fatal: true when the
@@ -76,7 +73,7 @@ export async function runLoop(text: string, deps: LoopDeps): Promise<{ fatal: bo
   let modelCalls = 0;
   let failures = 0;
   let spoke = false;
-  let looked = 0; // degrees turned since the target was last in the frame
+  const memory = vla && canPlace(pack) ? createMemory(pack) : null;
 
   const end = (status: EventMap["goal.end"]["status"], say: string, fatal = false): { fatal: boolean } => {
     emit("goal.end", { status, say });
@@ -104,7 +101,7 @@ export async function runLoop(text: string, deps: LoopDeps): Promise<{ fatal: bo
     if (!seen.ok) return end("stopped", seen.stop.message_mk, seen.stop.fatal);
     const obs = seen.value;
 
-    const { image, ...rest } = obs;
+    const { image, head, ...rest } = obs;
     if (vla && !image) {
       // driving on sensors alone is not what the person asked for, and the model cannot see
       emit("error", { code: "S04", message_mk: msg("S04") });
@@ -116,19 +113,27 @@ export async function runLoop(text: string, deps: LoopDeps): Promise<{ fatal: bo
       mode,
       text,
       observation: vla ? { ...rest, entities: [], pose: null } : rest,
-      history: history.slice(-3),
+      history: history.slice(-HISTORY),
       left: l,
       ...(image ? { image } : {}),
       ...(!vla && failures > 0 ? { think: true } : {}),
-      ...(vla ? { looked_deg: looked } : {}),
+      ...(memory && obs.pose ? { memory: memory.text(obs.pose, head) } : {}),
       ...(clarifications.length > 0 ? { clarifications } : {}),
     };
 
-    let result;
+    let result, aim = "";
     try {
       result = await plan({
         input,
         requestPlan: deps.requestPlan,
+        complete: (raw) => {
+          const doc = raw as Plan | null;
+          if (!memory || !obs.pose || doc?.kind !== "plan" || !Array.isArray(doc.steps)) return raw;
+          memory.keep(doc, obs.pose, head, n);
+          const full = memory.expand(doc, obs.pose);
+          aim = full.note;
+          return full.doc;
+        },
         validate: (doc) =>
           // the model never sees entities, but the shield and the validator use the real pose
           validate(doc, {
@@ -195,9 +200,8 @@ export async function runLoop(text: string, deps: LoopDeps): Promise<{ fatal: bo
       askConfirm: deps.askConfirm,
     };
     const run = await runPlan(result.doc, result.verdict, exec);
-    history.push(historyLine(n, run));
-    if (result.doc.see === null && run.status === "completed") looked += turnedDeg(result.doc, pack);
-    else looked = 0;
+    const now = memory && run.steps.some((s) => pack.capabilities[s.action]?.effects) ? await deps.observe(false) : null;
+    history.push(historyLine(n, run).replace(": ", `: ${aim}`) + (now?.ok && now.value.pose ? memory!.after(run, now.value.pose) : ""));
     if (run.status === "completed") failures = 0;
     else if (run.stop?.fatal === true) return end("stopped", run.stop.message_mk, true);
     else failures++;

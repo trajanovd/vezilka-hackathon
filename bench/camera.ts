@@ -9,7 +9,6 @@ import type { World } from "../src/sim/world.ts";
 type Rgb = [number, number, number];
 type Box = { x: number; y: number; w: number; d: number; h: number; rad: number; color: Rgb };
 
-const CAMERA_AHEAD_M = 0.07; // the lens sits this far in front of the robot's centre
 const WALL_M = 1.2;
 const FLOOR: Rgb = [206, 204, 196];
 const WALL: Rgb = [226, 230, 234];
@@ -67,9 +66,9 @@ export function createCamera(world: World, pack: Pack): (state: SimState) => Pro
   const { width, height, height_m } = cam;
   const focal = width / 2 / Math.tan((cam.hfov_deg * Math.PI) / 360);
   return async (state) => {
-    const yaw = (state.pose.heading_deg * Math.PI) / 180;
-    const fx = Math.cos(yaw), fy = Math.sin(yaw);
-    const ox = state.pose.x + fx * CAMERA_AHEAD_M, oy = state.pose.y + fy * CAMERA_AHEAD_M;
+    const heading = (state.pose.heading_deg * Math.PI) / 180, yaw = heading + (state.head.pan_deg * Math.PI) / 180, tilt = (state.head.tilt_deg * Math.PI) / 180;
+    const fx = Math.cos(yaw), fy = Math.sin(yaw), at = cam.ahead_m ?? 0.1; // the same default as the web page
+    const ox = state.pose.x + Math.cos(heading) * at, oy = state.pose.y + Math.sin(heading) * at;
     const boxes: Box[] = state.obstacles.map((o) => ({ ...o, rad: (o.heading_deg * Math.PI) / 180, color: hex(o.color) }));
     const discs: { x: number; y: number; r: number; color: Rgb }[] = [];
     for (const e of state.entities) {
@@ -87,10 +86,10 @@ export function createCamera(world: World, pack: Pack): (state: SimState) => Pro
     }
     const rgb = new Uint8Array(width * height * 3);
     for (let v = 0; v < height; v++) {
-      const dz = (height / 2 - v - 0.5) / focal;
+      const up = (height / 2 - v - 0.5) / focal, dz = Math.sin(tilt) + up * Math.cos(tilt), ahead = Math.cos(tilt) - up * Math.sin(tilt);
       for (let u = 0; u < width; u++) {
         const left = (width / 2 - u - 0.5) / focal;
-        const dx = fx - fy * left, dy = fy + fx * left;
+        const dx = fx * ahead - fy * left, dy = fy * ahead + fx * left;
         let best = Infinity, color = SKY;
         if (dz < 0) {
           best = -height_m / dz;

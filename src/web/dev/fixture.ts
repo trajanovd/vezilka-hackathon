@@ -17,7 +17,7 @@ export async function loadWorld(id = "classroom"): Promise<World> {
 }
 export const simState = (world: World, pose: Pose = world.start): SimState => ({
   t: 0, pose: { ...pose }, held: null, entities: structuredClone(world.entities), obstacles: structuredClone(world.obstacles),
-  battery_pct: 100, bumper: false, action: null,
+  battery_pct: 100, bumper: false, action: null, head: { pan_deg: 0, tilt_deg: 0 }, field: null,
 });
 
 const go = (target: string) => ({ op: "do" as const, action: "go_to", args: { target } });

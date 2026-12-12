@@ -21,6 +21,14 @@ export interface Environment {
   group: Object3D;
   /** The look of one obstacle, centred on x = y = 0 with its base at z = 0 and inside w × d × h. null: plain CAD box. */
   skin(o: Obstacle): Object3D | null;
+  /** The look of one entity, at its own place on the ground. null or missing: a cube, or a painted disc for a zone. */
+  entity?(e: WorldEntity): Object3D | null;
+  /** Called before each draw with the simulator's state, for what changes while the robot works. True while it moves. */
+  sync?(s: SimState, now: number): boolean;
+  /** An open field: no table, no grid, and this is how tall the home view must be, whatever stands on the horizon. */
+  height?: number;
+  /** How the camera follows the robot here: from where, how many metres of the place it shows, and how high above the robot's feet it aims. Without it, from where the visitor looks. */
+  chase?: { az: number; pol: number; h: number; z: number };
   /** Called before each draw: cut away what stands between the camera and the floor. True while it is still fading. */
   update(camera: PerspectiveCamera | OrthographicCamera, now: number): boolean;
   /** Page background behind the canvas, top to bottom. */
@@ -31,7 +39,7 @@ export interface Environment {
   paper: string;
   dispose(): void;
 }
-export type EnvironmentLoader = (ctx: { world: World; pack: Pack; renderer: WebGLRenderer; invalidate(): void }) => Promise<Environment>;
+export type EnvironmentLoader = (ctx: { world: World; pack: Pack; renderer: WebGLRenderer; invalidate(): void; unit?: number }) => Promise<Environment>;
 
 // ---------------------------------------------------------------- robot
 

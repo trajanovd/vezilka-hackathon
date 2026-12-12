@@ -73,6 +73,8 @@ export type LoopAutonomy = {
   max_plan_actions: number;
   /** Most metres one plan may travel before the robot looks again. */
   max_plan_distance_m?: number;
+  /** vla: metres from the robot's centre to a thing the gripper can take, or to where it puts one down. */
+  stand_m?: number;
   max_actions: number;
   max_time_s: number;
   max_distance_m: number;
@@ -93,7 +95,7 @@ export type Pack = {
   sensors: Record<string, SensorSpec>;
   pose: boolean;
   /** hfov_deg and height_m tell a vision model how to turn pixels into angles and metres. */
-  camera: { width: number; height: number; hfov_deg?: number; height_m?: number } | null;
+  camera: { width: number; height: number; hfov_deg?: number; height_m?: number; /** ahead of the robot's centre */ ahead_m?: number; /** how far the head looks up; negative is down */ tilt_deg?: number } | null;
   safety: {
     geofence: Rect | null; // the robot's centre stays inside
     no_go_zones?: NoGoZone[];
@@ -116,7 +118,7 @@ export type Pack = {
   };
   vocabulary: { mk: string[]; means: string }[];
   examples: { text: string; answer: PlanDoc; note?: string }[];
-  sim?: { body: SimBody; bindings: Record<string, "attach" | "detach" | "wait" | "say"> };
+  sim?: { body: SimBody; bindings: Record<string, "attach" | "detach" | "wait" | "say" | "inspect" | "spray" | "look"> };
 };
 
 export type LintIssue = { rule: string; path: string; detail: string };
@@ -129,9 +131,9 @@ export type RepeatStep = { op: "repeat"; times: number; until?: Cond; body: Step
 export type Step = DoStep | IfStep | RepeatStep;
 
 /** Where the target is in the camera frame, 0..1 from the top left. For an object: where it meets the floor. */
-export type Seen = { x: number; y: number };
+export type Seen = { what?: string; x: number; y: number };
 /** see is vla only: the model says what it looked at before it acts. null: the target is not in the frame. */
-export type Plan = { v: 1; kind: "plan"; see?: Seen | null; say: string; steps: Step[] };
+export type Plan = { v: 1; kind: "plan"; see?: Seen | null; /** vla: other things in the frame that will be needed later. */ also?: Seen[]; say: string; steps: Step[] };
 export type Ask = { v: 1; kind: "ask"; question: string };
 export type RefuseReason = "unsafe" | "not_capable" | "out_of_range" | "not_understood";
 export type Refuse = { v: 1; kind: "refuse"; reason_code: RefuseReason; say: string };
@@ -140,6 +142,7 @@ export type PlanDoc = Plan | Ask | Refuse | Done;
 
 // ---------------------------------------------------------------- driver (section 7)
 
+export type Head = { pan_deg: number; tilt_deg: number };
 export type Pose = { x: number; y: number; heading_deg: number };
 
 export type Entity = {
@@ -153,6 +156,8 @@ export type Entity = {
   /** Extent along x and y, for kind "obstacle": a known box the robot must drive around. */
   w_m?: number;
   d_m?: number;
+  /** What the robot already knows about it, in a few English words for the model. */
+  note?: string;
 };
 
 export type Image = { mime: "image/jpeg" | "image/png"; data_b64: string; width: number; height: number };
@@ -164,6 +169,8 @@ export type Observation = {
   pose: Pose | null;
   entities: Entity[];
   image?: Image;
+  /** Where the camera's head points, from the robot's front: pan positive to the left, tilt positive up. */
+  head?: Head;
 };
 
 export type Tick = { obs: Observation; state: "running" | "done" | "failed"; error?: string };
@@ -229,8 +236,8 @@ export type PlanInput = {
   feedback?: { raw: string; violations: Violation[] };
   /** goal only: the last cycle was stopped or rejected, so a slower, reasoned answer is worth the wait. */
   think?: boolean;
-  /** vla only: degrees turned since the target was last in the frame. The model has no other memory of its search. */
-  looked_deg?: number;
+  /** vla only: what the robot remembers (memory.ts), as text: where the head points, what was seen where, where it has not looked. */
+  memory?: string;
 };
 
 export type PlanResponse = {

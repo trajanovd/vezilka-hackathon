@@ -1,6 +1,6 @@
 # Add a world to the sandbox
 
-A world is a place where a robot works: a classroom, a farm, a substation. This guide takes you from nothing to a new world in the site's menu, with its own room, missions and paper. The farm (`farm`) and energy (`energy`) worlds already have a greyed-out line in the menu; a world file with the same id replaces it.
+A world is a place where a robot works: a classroom, a farm, a substation. This guide takes you from nothing to a new world in the site's menu, with its own room, missions and paper. The classroom and the farm (`farm`) exist. The energy world (`energy`) already has a greyed-out line in the menu; a world file with the same id replaces it. The examples below show how the farm was made.
 
 ## 1. Describe the world
 
@@ -31,6 +31,17 @@ You return the scene group and:
 | `background` | Two colours behind the model, top and bottom. |
 | `paper` | A CSS class for the conversation pane. The classroom uses `paper-squared`. |
 
+An open field needs a few more, all optional:
+
+| Field | What it decides |
+|---|---|
+| `entity(entity)` | The look of one entity on the ground. Without it: a cube, or a painted disc. |
+| `sync(state, now)` | What changes while the robot works, such as a tree that got sprayed. |
+| `height` | No table and no grid, and how tall the home view is. |
+| `chase` | From where the camera follows the robot, and how many metres it shows. |
+
+Write everything in true metres. The viewport is tuned for a robot 0.44 m wide, so `src/web/scale.ts` shrinks a larger robot and its world for drawing. Only shadow cameras must divide their bounds by `ctx.unit` themselves.
+
 `src/web/env/room.ts` has the parts worth sharing: `daylight`, `slab`, `cutaway` (walls that drop when they are in the way) and `disposeTree`.
 
 ## 3. Model and bake it
@@ -39,7 +50,11 @@ You return the scene group and:
 
 Keep the whole scene under 100 draw calls and the environment under 2 MB. The classroom: 68 draw calls for the full scene, 1.4 MB.
 
-## 4. Add missions
+## 4. Give a field its crop
+
+A world with a `field` block has wind, a tank and a threshold (`worlds/farm.yaml`). An obstacle with `trees: 7` is a row of seven trees. A zone with `trap: { row: row_2, moths: 7 }` is where the robot reads that row's trap; the count stays unknown until it does. The sensors `moths`, `row_due`, `trap_in_reach`, `tank_l` and `wind_mps` come from this, and the pack's `requires` on `spray` keeps the nozzles shut below the threshold, whatever the model says. `expect.final.rows_sprayed` checks that exactly those rows were sprayed.
+
+## 5. Add missions
 
 Each file in `missions/` with `world: farm` appears in the menu. `expect.final` is the check that decides whether the task is done; the model does not decide that. `look` holds suggestions for the camera mode. Give every recorded answer its true `source`: `model` for a real recording, `team` for one written by hand. The site shows which it is.
 

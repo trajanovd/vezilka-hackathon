@@ -9,7 +9,8 @@ import type { World } from "../sim/world.ts";
 import type { FloorDrawing, Landing } from "./contracts.ts";
 import { walk } from "./landing.ts";
 import { ITEMS, Pen, TONE, add, discard, dist, polar, type P, type Style } from "./floor-ink.ts";
-import { GHOST, START, VERDICT, drawPlan, metres, type PlanDrawing } from "./floor-plan.ts";
+import { GHOST, START, VERDICT, drawPlan, type PlanDrawing } from "./floor-plan.ts";
+import { metres } from "./scale.ts";
 
 const SIDES = ["y_min", "x_max", "y_max", "x_min"] as const;
 /** Safety items: the four fence sides, the rest of the fence, then one per no-go zone. */
@@ -91,6 +92,7 @@ export function createFloor(invalidate: () => void): FloorDrawing {
 
     const wall = { p: [] as number[], h: [] as number[], z: [] as number[] };
     zones.slice(0, ITEMS - ZONE).forEach((z, i) => {
+      if (w.obstacles.some((o) => o.id === z.id)) return; // a zone that is a solid thing: the thing itself shows it
       const item = ZONE + i, r = inside(z, w), c = corners(r);
       hatch(limits, r, 0.07, 0.0042, { item, tone: TONE.stop, alpha: 0.3 });
       const g = inside(grow(z, R), w), q = corners(g);

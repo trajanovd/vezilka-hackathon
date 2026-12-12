@@ -235,7 +235,7 @@ packs: [classroom-rover]`);
     const reported = await d.connect();
     expect(reported.sensors).not.toContain("rear_distance_m");
     expect(reported.sensors).toEqual(["distance_front_m", "holding", "object_in_reach", "bumper", "battery_pct"]);
-    expect(reported.capabilities).toEqual(["drive", "back", "turn", "go_to", "grip", "release", "wait", "say"]);
+    expect(reported.capabilities).toEqual(["drive", "back", "turn", "go_to", "look", "grip", "release", "wait", "say"]);
   });
 
   it("the front distance covers the robot's whole width", async () => {

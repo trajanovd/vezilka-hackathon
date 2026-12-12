@@ -8,6 +8,8 @@ export type Final = {
   pose?: Pose & { tol_m: number; tol_deg: number };
   holding?: boolean;
   entity_in_zone?: { entity: string; zone: string };
+  /** Exactly these rows were sprayed whole, and no tree of any other row. */
+  rows_sprayed?: string[];
 };
 
 export function checkFinal(final: Final, state: SimState): { ok: boolean; failures: string[] } {
@@ -50,6 +52,13 @@ export function checkFinal(final: Final, state: SimState): { ok: boolean; failur
       if (off > z.radius_m) {
         failures.push(`entity_in_zone: "${entity}" is ${off.toFixed(3)} m from "${zone}", radius ${z.radius_m} m`);
       }
+    }
+  }
+
+  if (final.rows_sprayed) {
+    for (const [row, wet] of Object.entries(state.field?.wet ?? {})) {
+      const n = wet.filter(Boolean).length, want = final.rows_sprayed.includes(row);
+      if (want ? n < wet.length : n > 0) failures.push(`rows_sprayed: ${row} has ${n} of ${wet.length} trees sprayed, expected ${want ? "all" : "none"}`);
     }
   }
 

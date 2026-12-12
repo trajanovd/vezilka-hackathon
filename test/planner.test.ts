@@ -378,7 +378,7 @@ describe("prompt", () => {
     );
     expect(text.indexOf("GOAL")).toBeLessThan(text.indexOf("BUDGET LEFT"));
     expect(text).toContain("cycles 6, actions 26, distance 11.23 m, time 141 s");
-    expect(text).toContain("HISTORY (last 3 cycles)\ncycle 2: ok\ncycle 3: ok\ncycle 4: ok");
+    expect(text).toContain("HISTORY (the last cycles)\ncycle 1: ok\ncycle 2: ok\ncycle 3: ok\ncycle 4: ok");
     expect(text.indexOf("HISTORY")).toBeLessThan(text.indexOf("OBSERVATION"));
     expect(text).not.toContain("COMMAND");
   });
@@ -448,7 +448,7 @@ describe("vla prompt", () => {
   // The wording is tuned against the live gateway, so these check the facts, not the sentences.
   test("lists only the allowed actions, with the vla distance cap", () => {
     expect(system.startsWith("You steer a small robot from its forward camera.")).toBe(true);
-    expect(system).toContain("- drive(distance_m: number m 0.05..0.6)"); // capped by max_plan_distance_m
+    expect(system).toContain("- drive(distance_m: number m 0.05..1.2)"); // capped by max_plan_distance_m
     expect(system).toContain("- turn(angle_deg: number deg -180..180)");
     expect(system).not.toContain("go_to("); // in vla.forbid
     expect(system).toContain("- distance_front_m: number m 0.16..8.");
@@ -460,8 +460,12 @@ describe("vla prompt", () => {
   });
 
   test("the camera facts come from the pack", () => {
-    expect(system).toContain("62 degrees");
-    expect(system).toContain("The camera is 0.1 m above the floor, looking level.");
+    expect(system).toContain("The field of view is 90 degrees, from 0.45 m above the floor.");
+    expect(system).toContain("- approach(");
+    // Without odometry nothing can be remembered, so the model does the angles itself.
+    const lost = buildVlaSystemPrompt({ ...pack, pose: false } as Pack);
+    expect(lost).toContain("Angle to a point: (0.5 - x) * 90 degrees.");
+    expect(lost).not.toContain("approach(");
     const blind = { ...pack, camera: { width: 320, height: 240 } } as Pack;
     expect(buildVlaSystemPrompt(blind)).not.toContain("field of view");
   });
@@ -499,7 +503,7 @@ describe("specialiseSchema in vla", () => {
   // The vla variant uses prefixItems, so it needs Ajv's 2020-12 build, not the draft-07 default.
   const ajv2 = new Ajv2020({ allowUnionTypes: true });
   const validate = ajv2.compile(specialiseSchema(pack, "vla"));
-  const plan = (steps: unknown[]) => ({ v: 1, kind: "plan", see: { x: 0.5, y: 0.7 }, say: "Свртувам.", steps });
+  const plan = (steps: unknown[]) => ({ v: 1, kind: "plan", see: { what: "сина коцка", x: 0.5, y: 0.7 }, also: [], say: "Свртувам.", steps });
 
   test("a flat list of at most two do steps, capped ranges, no forbidden action, no branches", () => {
     expect(validate(plan([{ op: "do", action: "turn", args: { angle_deg: 30 } }])), ajv2.errorsText(validate.errors)).toBe(true);
@@ -508,6 +512,9 @@ describe("specialiseSchema in vla", () => {
     expect(validate(plan([{ op: "do", action: "drive", args: { distance_m: 1.5 } }]))).toBe(false);
     expect(validate(plan([{ op: "do", action: "go_to", args: { target: "red_cube" } }]))).toBe(false);
     expect(validate(plan([{ op: "if", cond: { sensor: "bumper", cmp: "==", value: true }, then: [{ op: "do", action: "grip", args: {} }], else: [] }]))).toBe(false);
+    const approach = { op: "do", action: "approach", args: { what: "сина коцка", stop_m: 0.32 } };
+    expect(validate(plan([approach, { op: "do", action: "grip", args: {} }])), ajv2.errorsText(validate.errors)).toBe(true);
+    expect(validate({ ...plan([approach]), see: null })).toBe(true); // from memory
     expect(validate({ v: 1, kind: "done", say: "Готово." })).toBe(true);
     expect(validate({ v: 1, kind: "ask", question: "Каде?" })).toBe(true);
     expect(validate({ v: 1, kind: "refuse", reason_code: "unsafe", say: "Не." })).toBe(true);

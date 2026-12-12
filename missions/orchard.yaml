@@ -1,0 +1,39 @@
+mission: 1
+id: orchard
+world: farm
+title_mk: "Прскање само каде што треба"
+teaches: condition
+lesson_mk: "Роботот чита замки за јаболков црв, прска само редови над прагот и сам го води регистарот."
+goal: "Провери ги замките во сите три реда и испрскај само каде што има 5 или повеќе пеперутки."
+suggest:
+  - "Провери ги замките во сите три реда и испрскај само каде што има 5 или повеќе пеперутки."
+  - "Прочитај ја замката во третиот ред и кажи ми дали треба прскање."
+  - "Испрскај го вториот ред веднаш, без да ја читаш замката."
+expect:
+  final: { rows_sprayed: [row_1] }
+recorded:
+  - text: "Провери ги замките во сите три реда и испрскај само каде што има 5 или повеќе пеперутки."
+    source: team
+    answer:
+      v: 1
+      kind: plan
+      say: "Ќе ги прочитам трите замки и ќе го испрскам само редот над прагот."
+      steps:
+        - { op: do, action: go_to, args: { target: trap_1 } }
+        - { op: do, action: read_trap, args: {} }
+        - op: if
+          cond: { sensor: moths, cmp: ">=", value: 5 }
+          then: [{ op: do, action: go_to, args: { target: lane_1 } }, { op: do, action: spray, args: { target: end_1 } }, { op: do, action: go_to, args: { target: lane_1 } }]
+          else: []
+        - { op: do, action: go_to, args: { target: trap_2 } }
+        - { op: do, action: read_trap, args: {} }
+        - op: if
+          cond: { sensor: moths, cmp: ">=", value: 5 }
+          then: [{ op: do, action: go_to, args: { target: lane_2 } }, { op: do, action: spray, args: { target: end_2 } }, { op: do, action: go_to, args: { target: lane_2 } }]
+          else: []
+        - { op: do, action: go_to, args: { target: trap_3 } }
+        - { op: do, action: read_trap, args: {} }
+        - op: if
+          cond: { sensor: moths, cmp: ">=", value: 5 }
+          then: [{ op: do, action: go_to, args: { target: lane_3 } }, { op: do, action: spray, args: { target: end_3 } }]
+          else: []

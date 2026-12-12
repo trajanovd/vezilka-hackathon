@@ -1,8 +1,9 @@
 // The conversation with the robot (SANDBOX.md 2.4, 6, 7.3). Everything shown comes from session events;
 // the pane decides nothing and calls app.do for every action.
-import type { Source, Verdict } from "../core/types.ts";
-import { calm, ghostBlocks, h, icon, mk, renderBlocks } from "./blocks.ts";
-import type { App, BlockView, Landing, Mission, Mount } from "./contracts.ts";
+import type { Cond, DoStep, Pack, Plan, Scalar, Source, Step, Verdict } from "../core/types.ts";
+import { calm, ghostBlocks, h, icon, kindOf, mk, python, renderBlocks } from "./blocks.ts";
+import type { App, BlockState, BlockView, Landing, Mission, Mount } from "./contracts.ts";
+import { mountRegister } from "./register.ts";
 import { recordVoice, type Recording } from "./voice.ts";
 import "./talk.css";
 
@@ -19,7 +20,7 @@ const I = {
 };
 
 type Card = { el: HTMLElement; view: BlockView; after: HTMLElement; summary: HTMLElement | null; verdict: Verdict };
-type Turn = { el: HTMLElement; text: string; source: Source; card: Card | null; cards: number; calls: number; steps: number; stop: string | null; step: { name: string; args: Record<string, unknown>; held: string | null }; shown: Set<string>; landed: boolean; cancelled: boolean };
+type Turn = { el: HTMLElement; text: string; source: Source; card: Card | null; cards: number; calls: number; steps: number; stop: string | null; step: { name: string; args: Record<string, unknown>; held: string | null }; shown: Set<string>; landed: boolean; cancelled: boolean; program: DoStep[] };
 
 const button = (cls: string, label: string, run: () => void, ...extra: Node[]) => {
   const b = h("button", cls, label, ...extra);
@@ -37,8 +38,58 @@ const TRACE_ELSEWHERE = true;
 /** The loop always looks (VLA), so the Цел/Гледај switch is not shown. Set true to bring it back. */
 const SHOW_MODES = false;
 
+/** The farm's plan as a work order: numbered lines in words, an "if" folded into one line with its condition. */
+const CMP: Record<string, string> = { ">=": "≥", "<=": "≤", "==": "=", "!=": "≠" };
+const WORD: Partial<Record<BlockState, string>> = { waiting: "чека", running: "тече", done: "готово", skipped: "прескокнато", stopped: "запрено", rejected: "одбиено", confirm: "чека дозвола" };
+type WoRow = { path: string; li: HTMLElement; state: HTMLElement; note: HTMLElement; last: string | null };
+
+function workOrder(plan: Plan, pack: Pack, entities: readonly { id: string; name_mk: string }[]): BlockView {
+  const named = (v: Scalar) => entities.find((e) => e.id === v)?.name_mk ?? String(v);
+  const words = (s: DoStep) => (pack.capabilities[s.action]?.block_mk ?? s.action).replace(/\{(\w+)\}/g, (_, k: string) => (s.args[k] === undefined ? "" : named(s.args[k]!)));
+  const cond = (c: Cond) => `${pack.sensors[c.sensor]?.title_mk ?? c.sensor} ${CMP[c.cmp] ?? c.cmp} ${typeof c.value === "number" ? mk(c.value) : String(c.value)}`;
+  const inner = (list: readonly Step[]): string =>
+    list.map((s) => (s.op === "do" ? words(s) : s.op === "if" ? `ако ${cond(s.cond)}: ${inner(s.then)}` : inner(s.body))).join(", ");
+  const rows: WoRow[] = plan.steps.map((s, i) => {
+    const path = `steps/${i}`;
+    const text = s.op === "do" ? words(s) : s.op === "if" ? `ако ${cond(s.cond)}: ${inner(s.then)}` : `повтори ${s.times} пати: ${inner(s.body)}`;
+    const state = h("span", "wo-state", WORD.waiting!);
+    const note = h("p", "wo-note");
+    const li = h("li", "wo-row", h("span", "wo-text", text), state, note);
+    li.dataset.s = "waiting";
+    li.dataset.path = path;
+    // Only the branch that runs reports steps, so one line is finished by its last step.
+    const last = s.op === "if" ? (s.then.length ? `${path}/then/${s.then.length - 1}` : null) : s.op === "repeat" ? (s.body.length ? `${path}/body/${s.body.length - 1}` : null) : null;
+    return { path, li, state, note, last };
+  });
+  const el = h("div", "wo", h("h4", "", "Работен налог"), h("ol", "wo-list", ...rows.map((r) => r.li)));
+  const put = (r: WoRow, s: BlockState, message?: string) => {
+    r.li.dataset.s = s;
+    r.state.textContent = WORD[s] ?? "";
+    if (message) r.note.textContent = message;
+  };
+  return {
+    el,
+    set(path, state, message) {
+      const r = rows.find((x) => path === x.path || path.startsWith(x.path + "/"));
+      if (!r) return;
+      if (path === r.path) return put(r, state, message);
+      const leaf = path.slice(r.path.length + 1);
+      if (state === "skipped") return void (leaf === "then" && put(r, "skipped")); // a skipped else means the then was taken
+      if (state === "done") return void (path === r.last && put(r, "done"));
+      put(r, state, message);
+    },
+    pass(path, n, of) {
+      const r = rows.find((x) => path === x.path);
+      if (r) r.state.textContent = `${n} од ${of}`;
+    },
+    land() {},
+  };
+}
+
 export const mountTalk: Mount = (el, app) => {
   el.classList.add("talk");
+  /** The farm is the world with a field: no blocks there, and a treatment register instead. */
+  const farm = () => !!app.world.field;
 
   // ---------------------------------------------------------------- frame
   const badge = h("span", "talk-badge");
@@ -52,11 +103,15 @@ export const mountTalk: Mount = (el, app) => {
   const live = h("div", "visually-hidden");
   live.setAttribute("role", "status");
   const foot = h("div", "composer");
-  el.replaceChildren(h("header", "talk-head", h("h2", "", "Разговор"), badge, sound), top, thread, foot, live);
+  const regHost = h("div", "reg-host"); // the farm's register sits between the thread and the command box
+  el.replaceChildren(h("header", "talk-head", h("h2", "", "Разговор"), badge, sound), top, thread, regHost, foot, live);
 
   let turn: Turn | null = null;
   const bottom = (force = false) => {
-    if (force || thread.scrollHeight - thread.scrollTop - thread.clientHeight < 240) thread.scrollTo({ top: thread.scrollHeight, behavior: calm() ? "auto" : "smooth" });
+    // Once the goal has ended, the whole program is what to see: a long one starts at its heading.
+    const program = turn?.el.querySelector(".program");
+    const top = program ? program.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop : thread.scrollHeight;
+    if (force || program || thread.scrollHeight - thread.scrollTop - thread.clientHeight < 240) thread.scrollTo({ top, behavior: calm() ? "auto" : "smooth" });
   };
   // Messages under blocks and the chip row arrive after the scroll began. During a run the running block decides instead.
   const grown = new ResizeObserver(() => app.ui.phase !== "running" && page.classList.contains("started") && bottom());
@@ -94,7 +149,7 @@ export const mountTalk: Mount = (el, app) => {
     page.append(el);
     page.classList.add("started");
     if (text) el.append(h("div", "bubble" + (source === "manual" ? " small" : ""), ...(source === "voice" ? [icon(I.mic)] : []), source === "manual" ? "Рачно: " + text : text));
-    return (turn = { el, text, source, card: null, cards: 0, calls: 0, steps: 0, stop: null, step: { name: "", args: {}, held: null }, shown: new Set(), landed: false, cancelled: false });
+    return (turn = { el, text, source, card: null, cards: 0, calls: 0, steps: 0, stop: null, step: { name: "", args: {}, held: null }, shown: new Set(), landed: false, cancelled: false, program: [] });
   }
 
   // ---------------------------------------------------------------- the model at work
@@ -172,7 +227,7 @@ export const mountTalk: Mount = (el, app) => {
   function land(l: Landing) {
     const t = turn ?? open("", "text");
     const { verdict: v, doc } = l;
-    const view = renderBlocks(doc, app.pack, l.entities, l.mode);
+    const view = farm() ? workOrder(doc, app.pack, l.entities) : renderBlocks(doc, app.pack, l.entities, l.mode);
     const goal = l.mode !== "command";
     const after = h("div", "after");
     const no = v.violations[0];
@@ -271,7 +326,8 @@ export const mountTalk: Mount = (el, app) => {
     add(h("div", "bubble", text));
   });
   app.on("refuse", ({ say }) => {
-    add(says(say), stamp("soft", "Роботот одби", "Роботот не се помрдна."));
+    // After a few cycles it gives up on a goal; only a first answer is a refusal without a move.
+    add(says(say), turn?.card?.verdict.ok ? stamp("soft", "Роботот застана", "Целта не е исполнета.") : stamp("soft", "Роботот одби", "Роботот не се помрдна."));
     turn!.el.lastElementChild!.classList.add("in");
     live.textContent = "Роботот одби. " + say;
   });
@@ -322,8 +378,10 @@ export const mountTalk: Mount = (el, app) => {
   });
   app.on("step.end", ({ path, status, ...d }) => {
     if (!turn?.card) return;
-    if (status === "done") turn.card.view.set(path, "done", did(d));
-    else {
+    if (status === "done") {
+      turn.card.view.set(path, "done", did(d));
+      turn.program.push({ op: "do", action: turn.step.name, args: turn.step.args as DoStep["args"] });
+    } else {
       turn.card.view.set(path, "stopped", turn.stop ?? undefined);
       if (turn.stop) turn.shown.add(turn.stop);
     }
@@ -343,7 +401,47 @@ export const mountTalk: Mount = (el, app) => {
     const claim = status === "done";
     if (claim) add(h("p", "tag", "Роботот вели дека целта е исполнета"));
     if (!turn?.shown.has(say)) add(claim ? says(say) : outcome(status === "refused" ? "soft" : "no", say));
+    whole();
   });
+  /** After the loop: everything that was done, as one program. Looking round moved nothing, and two turns in a row are one. */
+  function whole() {
+    const steps: DoStep[] = [];
+    for (const s of turn?.program ?? []) {
+      const motion = app.pack.capabilities[s.action]?.motion, prev = steps.at(-1);
+      if (app.pack.sim?.bindings[s.action] === "look") continue;
+      const by = motion?.kind === "rotate" || motion?.kind === "translate" ? motion.by : null;
+      if (by && prev?.action === s.action) prev.args = { ...prev.args, [by]: Number(prev.args[by]) + Number(s.args[by]) };
+      else steps.push({ ...s });
+    }
+    if (!steps.length) return;
+    const plan: Plan = { v: 1, kind: "plan", say: "", steps };
+    // The farm reads its work order, the classroom its blocks: the same list, in the words of that world.
+    if (farm()) {
+      const done = workOrder(plan, app.pack, app.sim.entities);
+      steps.forEach((_, i) => done.set(`steps/${i}`, "done"));
+      return void add(h("div", "program", h("h3", "", "Целиот работен налог"),
+        h("p", "", `Сè што направи роботот, по ред: ${steps.length} ${steps.length % 10 === 1 && steps.length % 100 !== 11 ? "чекор" : "чекори"}.`), done.el));
+    }
+    const view = renderBlocks(plan, app.pack, app.sim.entities, app.ui.mode);
+    // The same program as code, line N beside block N, so a pupil can go back and forth between the two.
+    const code = h("ol", "code", ...steps.map((s) => {
+      const line = python(s), at = line.indexOf("(");
+      const call = h("b", "", line.slice(0, at));
+      call.dataset["kind"] = kindOf(s.action, app.pack);
+      const title = app.pack.capabilities[s.action]?.block_mk.replace(/\{(\w+)\}/g, (_, k: string) => {
+        const v = s.args[k];
+        return typeof v === "number" ? mk(v) : app.sim.entities.find((e) => e.id === v)?.name_mk ?? String(v);
+      }) ?? s.action;
+      return h("li", "", h("i", "", "# " + title), h("code", "", call, line.slice(at)));
+    }));
+    code.hidden = true;
+    const swap = button("btn quiet", "Погледни го кодот", () => {
+      code.hidden = !code.hidden;
+      view.el.hidden = !code.hidden;
+      swap.textContent = code.hidden ? "Погледни го кодот" : "Назад на блоковите";
+    });
+    add(h("div", "program", h("h3", "", "Целата програма"), h("p", "", `Сè што направи роботот, по ред: ${steps.length} ${steps.length % 10 === 1 && steps.length % 100 !== 11 ? "блок" : "блокови"}.`), swap, view.el, code));
+  }
   app.on("say", ({ text }) => {
     if (turn && !turn.shown.has(text)) add(says(text));
   });
@@ -372,7 +470,8 @@ export const mountTalk: Mount = (el, app) => {
   const suggestions = (): string[] => {
     const m = app.ui.mission;
     if (app.ui.mode === "vla") return m?.look ?? (m?.goal ? [m.goal] : []);
-    return app.ui.mode === "goal" && m?.goal ? [m.goal] : m?.suggest.length ? m.suggest : app.pack.examples.map((e) => e.text);
+    // The mission's ready goals, also in goal mode: the farm offers three, not one.
+    return m?.suggest.length ? m.suggest : m?.goal ? [m.goal] : app.pack.examples.map((e) => e.text);
   };
   const ask = (text: string) => {
     if (busy()) return;
@@ -387,7 +486,11 @@ export const mountTalk: Mount = (el, app) => {
     page.classList.toggle("free", !m);
     page.replaceChildren(
       // The title greets the visitor and leaves with the first goal (talk.css hides .intro once the page has started).
-      h("div", "intro", h("h3", "", "Примена на VLA рамка во образованието"), ...(m ? [h("p", "", m.lesson_mk)] : [])),
+      h("div", "intro",
+        h("h3", "", farm() ? "Прскање само каде што треба" : "Примена на VLA рамка во образованието"),
+        h("p", "", farm()
+          ? "Роботот чита замки, ја проверува границата и прска само редови на кои им треба."
+          : "Избери цел или напиши своја. Роботот гледа, размислува и дејствува сам.")),
       h("div", "tries", h("span", "", "Пробај:"), ...suggestions().map((s) => button("try", s, () => ask(s)))),
     );
   }
@@ -398,7 +501,7 @@ export const mountTalk: Mount = (el, app) => {
   let scored: Mission | null = null;
   function paintChallenge() {
     const m = app.ui.mission;
-    top.hidden = m?.teaches !== "agent";
+    top.hidden = m?.teaches !== "agent" || farm(); // the farm has no script to race and no layouts to shuffle
     if (top.hidden || !m) return;
     if (scored !== m) {
       score.script = [0, 0];
@@ -590,5 +693,6 @@ export const mountTalk: Mount = (el, app) => {
     paintChallenge();
   });
   app.onUi("scene", blank);
+  mountRegister(regHost, app);
   blank();
 };

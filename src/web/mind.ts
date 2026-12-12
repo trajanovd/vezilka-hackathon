@@ -1,6 +1,6 @@
 // The VLA loop as one card: the robot's live camera, the four stages as a short list, and one detail area
 // that shows only the stage at work. Everything shown comes from session events; the card decides nothing.
-import type { Plan, Scalar, Step } from "../core/types.ts";
+import type { Cond, Mode, Plan, Scalar, Step } from "../core/types.ts";
 import { calm, h, kindOf, mk } from "./blocks.ts";
 import type { App, Mount } from "./contracts.ts";
 import "./mind.css";
@@ -14,6 +14,17 @@ function steps(list: readonly Step[], base = "steps"): { path: string; action: s
     return steps(s.body, path + "/body");
   });
 }
+
+/** The condition of every "if", by the path the executor reports for it. */
+function conds(list: readonly Step[], base = "steps", out: Record<string, Cond> = {}): Record<string, Cond> {
+  list.forEach((s, i) => {
+    const path = `${base}/${i}`;
+    if (s.op === "if") { out[path] = s.cond; conds(s.then, `${path}/then`, out); conds(s.else, `${path}/else`, out); }
+    else if (s.op === "repeat") conds(s.body, `${path}/body`, out);
+  });
+  return out;
+}
+const CMP: Record<string, string> = { ">=": "≥", "<=": "≤", "==": "=", "!=": "≠" };
 
 /** Restart a CSS animation that hangs on a class. */
 const replay = (el: Element, cls: string) => {
@@ -46,15 +57,21 @@ export const mountMind: Mount = (el, app: App) => {
   const target = h("p", "m-target");
   const see = stage(1, "Перцепција", "камерата гледа", h("div", "m-vision", pic, readings), target);
   // 2 the model
-  const think = h("pre", "m-think");
+  // The model's private notes are raw and often in English, so they are never shown: only that it is thinking, then its sentence.
+  const think = h("p", "m-think", "Размислувам", h("i", ""), h("i", ""), h("i", ""));
   const said = h("p", "m-said");
-  const mind = stage(2, "Јазичен модел", "Vezilka LLM одлучува", think, said);
+  const mind = stage(2, "Јазичен модел", "одлучува", think, said);
   // 3 the check
   const planText = h("p", "m-plan");
   const verdict = h("div", "m-verdict");
-  const loopRules = app.pack.autonomy.vla;
-  const rules = h("p", "m-foot", `Правила: најмногу ${loopRules.max_plan_actions} дејства и ${mk(loopRules.max_plan_distance_m ?? app.pack.autonomy.plan.max_distance_m)} m во еден циклус.`);
-  const check = stage(3, "Проверка", "безбедносни правила", planText, verdict, rules);
+  const rules = h("p", "m-foot", "");
+  const figures = h("p", "m-figures");
+  /** The limits belong to the loop that runs, and the pack decides that: read them again after a switch. */
+  const setRules = (mode: Mode) => {
+    const a = app.pack.autonomy[mode === "vla" ? "vla" : "goal"];
+    rules.textContent = `Правила: најмногу ${a.max_plan_actions} дејства и ${mk(a.max_plan_distance_m ?? app.pack.autonomy.plan.max_distance_m)} m во еден циклус.`;
+  };
+  const check = stage(3, "Проверка", "безбедносни правила", planText, verdict, figures, rules);
   // 4 action
   const tiles = h("ol", "m-steps");
   const act = stage(4, "Акција", "роботот дејствува", tiles, h("p", "m-foot", "Драјвер: симулација. Истиот циклус вози и вистински робот."));
@@ -66,10 +83,17 @@ export const mountMind: Mount = (el, app: App) => {
 
   const head = h("h3", "", "VLA циклус");
   const state = h("span", "m-state");
+  // Тhe three figures a sprayer's driver watches. The classroom has no field, so they stay hidden there.
+  const gauge = (label: string) => {
+    const v = h("b", "", "–");
+    return { el: h("span", "m-i", h("small", "", label), v), v };
+  };
+  const tank = gauge("Резервоар"), wind = gauge("Ветер"), moths = gauge("Пеперутки");
+  const inst = h("div", "m-inst", tank.el, wind.el, moths.el);
   const detail = h("div", "m-detail", rest, ...all.map((s) => s.pane));
   el.append(h("section", "m-card", slot, h("div", "m-rail",
-    h("div", "m-rh", head, state),
-    h("ol", "m-stages", ...all.map((s) => s.row), h("li", "m-again", "↺ повторува до целта")),
+    h("div", "m-rh", head, state, inst, document.getElementById("toolbar")!), // the tools close the header row
+    h("ol", "m-stages", ...all.map((s) => s.row), h("li", "m-again", "↺ до целта")),
     detail)));
 
   // ---------------------------------------------------------------- the live camera sits exactly in the slot
@@ -134,21 +158,23 @@ export const mountMind: Mount = (el, app: App) => {
       return [h("dt", "", s.title_mk), h("dd", id in shown && shown[id] !== text ? "chg" : "", text)];
     }));
     shown = next;
+    const n = (id: string) => (typeof values[id] === "number" ? (values[id] as number) : null);
+    tank.v.textContent = n("tank_l") === null ? "–" : `${mk(Math.round(n("tank_l")! * 10) / 10)} L`;
+    wind.v.textContent = n("wind_mps") === null ? "–" : `${mk(n("wind_mps")!)} m/s`;
+    moths.v.textContent = n("moths") === null || n("moths") === -1 ? "–" : String(n("moths"));
   };
   app.onUi("sensors", paintSensors);
   paintSensors(app.sensors);
 
   // ---------------------------------------------------------------- a new cycle starts over
-  let since = 0, timer = 0, gotThink = false, answer = "";
+  let since = 0, timer = 0;
   const fresh = () => {
     failed.clear();
     reachedMax = 0;
     all.forEach((s) => (s.time.textContent = ""));
-    think.textContent = "";
     said.textContent = "";
-    answer = "";
-    gotThink = false;
     planText.textContent = "";
+    figures.textContent = "";
     verdict.replaceChildren();
     tiles.replaceChildren();
     target.textContent = "";
@@ -158,9 +184,12 @@ export const mountMind: Mount = (el, app: App) => {
     stopClock();
     fresh();
     pic.replaceChildren(h("span", "m-empty", "уште нема слика"));
-    head.textContent = "VLA циклус";
+    // The farm is the world with a field: there the bar is about the work, not about the VLA loop.
+    head.textContent = app.world.field ? "Што прави роботот" : "VLA циклус";
+    inst.hidden = !app.world.field;
+    setRules(app.ui.mode);
     status("чека цел");
-    restText.textContent = "Избери цел во разговорот. Роботот го повторува циклусот: гледа, размислува, проверува и дејствува, сè додека не ја исполни целта.";
+    restText.textContent = "Избери цел во разговорот. Роботот го повторува циклусот сè додека не ја исполни.";
     restText.className = "m-rest-t";
     go(0);
   };
@@ -236,21 +265,7 @@ export const mountMind: Mount = (el, app: App) => {
     if (ui.mode !== "vla" && ui.phase === "planning" && before?.phase !== "planning") { startClock(); go(2); }
     else if (ui.phase !== "planning" && before?.phase === "planning") stopClock();
     if (ui.phase === "running") status("извршува", true);
-    idle.hidden = !!app.pack.camera && (ui.mode === "vla" || ["planning", "asking", "running"].includes(ui.phase));
-  });
-
-  app.onUi("thought", (d) => {
-    if ("think" in d) {
-      gotThink = true;
-      think.append(d.think);
-      think.scrollTop = think.scrollHeight;
-    } else {
-      // The answer is prose, then the plan as JSON: show the prose; the plan goes to the check.
-      answer += d.text;
-      const at = answer.indexOf("{");
-      said.textContent = (at < 0 ? answer : answer.slice(0, at)).trim();
-      said.classList.toggle("planning", at >= 0);
-    }
+    idle.hidden = !!app.pack.camera; // the eye is on whenever the robot has one
   });
 
   // ---------------------------------------------------------------- the plan arrives, is checked, and runs
@@ -267,11 +282,10 @@ export const mountMind: Mount = (el, app: App) => {
     const doc: Plan = l.doc;
     const list = steps(doc.steps);
     said.textContent = doc.say;
-    said.classList.remove("planning");
-    if (!gotThink) think.textContent = l.recorded ? "Снимен одговор: моделот не беше повикан." : "";
+    movedAt = performance.now(); // the sentence stays up for its dwell before the check takes over
 
-    // what the model said it saw, on the picture
-    if (l.mode === "vla" && doc.see !== undefined) {
+    // what the model said it saw, on the picture; a goal with a camera says it too
+    if (doc.see !== undefined) {
       pic.querySelector(".aim")?.remove();
       if (doc.see) {
         const at = h("i", "aim");
@@ -285,7 +299,13 @@ export const mountMind: Mount = (el, app: App) => {
       }
     }
 
-    // the check
+    // the check, and its rule in figures where the pack has one
+    setRules(l.mode);
+    condAt = conds(doc.steps);
+    const f = app.sim.field;
+    const limit = list.flatMap((s) => app.pack.capabilities[s.action]?.requires ?? []).find((r) => r.sensor === "wind_mps")?.value;
+    wind_limit = limit === undefined ? null : Number(limit);
+    figures.textContent = f && wind_limit !== null ? `праг ${f.conditions.threshold} пеперутки · ветер ${mk(f.conditions.wind_mps)} ≤ ${mk(wind_limit)} m/s` : "";
     const ok = l.verdict.ok;
     planText.replaceChildren(h("span", "", "План од моделот: "), h("b", "", list.map(label).join(" → ") || "—"));
     verdict.replaceChildren(h("span", "m-stamp " + (ok ? "ok" : "no"), ok ? "✓ Дозволено" : "✗ Одбиено"),
@@ -308,6 +328,13 @@ export const mountMind: Mount = (el, app: App) => {
     }));
   });
 
+  // The count is only known once the trap was read, so the figures are filled in when the branch is taken.
+  let condAt: Record<string, Cond> = {}, wind_limit: number | null = null;
+  app.on("branch", ({ path }) => {
+    const c = condAt[path], f = app.sim.field;
+    if (!c || !f || c.sensor !== "moths" || wind_limit === null) return;
+    figures.textContent = `${f.moths} ${CMP[c.cmp] ?? c.cmp} ${String(c.value)} · ветер ${mk(f.conditions.wind_mps)} ≤ ${mk(wind_limit)} m/s`;
+  });
   app.on("step.start", ({ path }) => {
     for (const [p, r] of rows) r.li.classList.toggle("run", p === path);
     go(4);
@@ -331,4 +358,5 @@ export const mountMind: Mount = (el, app: App) => {
 
   app.onUi("scene", clear);
   clear();
+  paint(); // nothing has moved yet, so the pump would not draw the resting state
 };

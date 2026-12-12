@@ -396,7 +396,7 @@ describe("vla mode", () => {
     expect(v.violations).toEqual([]);
   });
   it("uses vla.max_plan_actions, not the goal or plan limit", () => {
-    const v = validate(plan([drive(0.2), drive(0.2), drive(0.2)]), vla());
+    const v = validate(plan([drive(0.2), drive(0.2), drive(0.2), drive(0.2)]), vla());
     expect(rules(v)).toEqual(["V11"]);
   });
   it("takes forbid from vla, and leaves goal alone", () => {

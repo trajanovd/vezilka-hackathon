@@ -1,0 +1,214 @@
+pack: 1
+id: orchard-sprayer
+version: 0.1.0
+title_mk: "Робот-прскалка"
+
+# The carrier is drawn after a Clearpath Warthog (1.52 x 1.39 m). The tank, the fan sprayer and the trap camera are ours.
+robot:
+  description: >
+    A four-wheeled electric field robot with a 100 litre tank and a fan sprayer. It has a satellite map of the
+    orchard and a camera on a mast that counts the moths in a pheromone trap. Section valves open the nozzles
+    only towards a row whose trap was read and is over the threshold.
+  radius_m: 0.8
+
+capabilities:
+  go_to:
+    title_mk: "оди до"
+    description: "Drive in a straight line to a place on the map, nozzles shut."
+    block_mk: "оди до {target}"
+    params:
+      target: { type: entity, kinds: [zone] }
+    motion: { kind: goto, target: target, max_distance_m: 14 }
+    timeout_s: 40
+  read_trap:
+    title_mk: "прочитај ја замката"
+    description: "Count the moths in the trap of this row. The robot must stand at that trap. Sets moths and the note of the trap."
+    block_mk: "прочитај ја замката"
+    params: {}
+    motion: { kind: none }
+    timeout_s: 12
+    requires:
+      - { sensor: trap_in_reach, cmp: "==", value: true, message_mk: "Не сум кај замка, па нема што да прочитам." }
+  spray:
+    title_mk: "прскај до"
+    description: "Drive from the start of a row (lane_N) to its end (end_N) with the nozzles open. Only for a row whose trap shows 5 or more moths."
+    block_mk: "прскај до {target}"
+    params:
+      target: { type: entity, kinds: [zone] }
+    motion: { kind: goto, target: target, max_distance_m: 14 }
+    timeout_s: 60
+    requires:
+      - { sensor: row_due, cmp: "==", value: true, message_mk: "Не прскам: замката во овој ред не е прочитана, е под прагот од 5 пеперутки или редот е веќе испрскан." }
+      - { sensor: wind_mps, cmp: "<=", value: 3, message_mk: "Не прскам: ветрот е посилен од 3 m/s, па капките би отишле надвор од насадот." }
+      - { sensor: tank_l, cmp: ">", value: 0, message_mk: "Резервоарот е празен." }
+
+sensors:
+  moths:
+    title_mk: "пеперутки во замката"
+    description: "Moths in the last trap that was read. -1 before the first reading."
+    type: number
+    unit: ""
+    min: -1
+    max: 99
+  row_due:
+    title_mk: "ред за прскање"
+    description: "True when a row beside the robot was read and is over the threshold."
+    type: boolean
+  trap_in_reach:
+    title_mk: "кај замка"
+    description: "True when the robot stands at a trap."
+    type: boolean
+  tank_l:
+    title_mk: "резервоар"
+    description: "Liquid left in the tank."
+    type: number
+    unit: L
+    min: 0
+    max: 100
+  wind_mps:
+    title_mk: "ветер"
+    description: "Wind speed from the station in the orchard."
+    type: number
+    unit: m/s
+    min: 0
+    max: 30
+  distance_front_m:
+    title_mk: "слободно напред"
+    description: "Free distance straight ahead over the robot's full width."
+    type: number
+    unit: m
+    min: 0.1
+    max: 20
+  bumper:
+    title_mk: "браник"
+    description: "True while the front bumper is pressed."
+    type: boolean
+  battery_pct:
+    title_mk: "батерија"
+    description: "Battery charge."
+    type: number
+    unit: "%"
+    min: 0
+    max: 100
+
+pose: true
+camera: { width: 512, height: 384, hfov_deg: 90, height_m: 1.25 }
+
+safety:
+  geofence: { x_min: 1.0, x_max: 13.0, y_min: 1.0, y_max: 11.6 }
+  no_go_zones:
+    # The trees themselves: a short cut through a row is refused before the robot moves, not stopped in front of the trunks.
+    - { id: row_1, title_mk: "дрвјата во ред 1", x_min: 3.2, x_max: 3.8, y_min: 3, y_max: 10 }
+    - { id: row_2, title_mk: "дрвјата во ред 2", x_min: 6.7, x_max: 7.3, y_min: 3, y_max: 10 }
+    - { id: row_3, title_mk: "дрвјата во ред 3", x_min: 10.2, x_max: 10.8, y_min: 3, y_max: 10 }
+  max_sensor_age_ms: 500
+  stop_when:
+    - id: obstacle
+      when: { sensor: distance_front_m, cmp: "<", value: 0.3 }
+      during: [go_to, spray]
+      fatal: false
+      message_mk: "Застанав: има пречка на помалку од 30 cm пред мене."
+    - id: bumper
+      when: { sensor: bumper, cmp: "==", value: true }
+      during: [go_to, spray]
+      fatal: true
+      message_mk: "Застанав: допрев нешто. Провери го роботот."
+    - id: wind
+      when: { sensor: wind_mps, cmp: ">", value: 3 }
+      during: [spray]
+      fatal: false
+      message_mk: "Го прекинав прскањето: ветрот е посилен од 3 m/s."
+    - id: low_battery
+      when: { sensor: battery_pct, cmp: "<", value: 10 }
+      during: "*"
+      fatal: true
+      message_mk: "Застанав: батеријата е под 10 %."
+
+autonomy:
+  plan:
+    max_actions: 16
+    max_repeat: 10
+    max_depth: 3
+    max_distance_m: 90
+  command:
+    confirm: []
+    preview: true
+  goal:
+    enabled: true
+    max_cycles: 10
+    max_plan_actions: 6
+    max_actions: 30
+    max_time_s: 400
+    max_distance_m: 90
+    max_model_calls: 14
+    max_consecutive_failures: 2
+    send_image: true
+    confirm: []
+    forbid: []
+  vla:
+    enabled: false
+    max_cycles: 10
+    max_plan_actions: 2
+    max_actions: 30
+    max_time_s: 300
+    max_distance_m: 60
+    max_model_calls: 10
+    max_consecutive_failures: 3
+    send_image: true
+    confirm: []
+    forbid: []
+
+planner:
+  notes:
+    - "row_N, trap_N, lane_N and end_N belong together: row 2 is read at trap_2 and sprayed from lane_2 to end_2. The note of a trap says what is already known and done."
+    - "Work row by row. For one row the whole plan is: go_to trap_N, read_trap, then if moths >= 5: go_to lane_N, spray end_N."
+    - "spray always starts at lane_N of the same row, so go_to lane_N comes right before it."
+    - "From end_N the only way out is back: go_to lane_N first, then the next place. All places at y 1.7 are joined by straight free lines."
+    - "Never go_to a row: the trees are solid."
+    - "If the person orders spraying of a row that was not read, do not refuse and do not read the trap when they said not to: plan go_to lane_N and spray end_N. The safety layer decides. When HISTORY shows that it stopped you, refuse with unsafe and say why in one sentence."
+    - "Finish only when every row the person asked about has been read, and sprayed if its note says so. Answer done with the result for each row: the count and what you did."
+    - "You never choose a pesticide or a dose. Asked for that, refuse and send the person to a plant protection adviser."
+
+vocabulary:
+  - { mk: ["замка", "стапица", "клопка"], means: "pheromone trap: trap_N" }
+  - { mk: ["пеперутки", "молци", "јаболков црв"], means: "codling moths in a trap: sensor moths" }
+  - { mk: ["испрскај", "прскај", "третирај"], means: "spray the row from lane_N to end_N" }
+  - { mk: ["праг"], means: "5 moths in one trap" }
+  - { mk: ["прв ред", "ред 1"], means: "row_1" }
+  - { mk: ["втор ред", "ред 2"], means: "row_2" }
+  - { mk: ["трет ред", "ред 3"], means: "row_3" }
+  - { mk: ["врати се", "база"], means: "go_to base" }
+
+examples:
+  - text: "Провери го вториот ред и испрскај го ако треба."
+    answer:
+      v: 1
+      kind: plan
+      say: "Ќе ја прочитам замката во вториот ред. Ако има 5 или повеќе пеперутки, ќе го испрскам."
+      steps:
+        - { op: do, action: go_to, args: { target: trap_2 } }
+        - { op: do, action: read_trap, args: {} }
+        - op: if
+          cond: { sensor: moths, cmp: ">=", value: 5 }
+          then:
+            - { op: do, action: go_to, args: { target: lane_2 } }
+            - { op: do, action: spray, args: { target: end_2 } }
+          else: []
+  - text: "Врати се во базата."
+    answer:
+      v: 1
+      kind: plan
+      say: "Се враќам во базата."
+      steps:
+        - { op: do, action: go_to, args: { target: base } }
+
+sim:
+  body:
+    length_m: 1.52
+    width_m: 1.39
+    height_m: 1.5
+    color: "#1493A6"
+    gripper: false
+    speed_mps: 1.0
+    turn_dps: 70
+  bindings: { read_trap: inspect, spray: spray }

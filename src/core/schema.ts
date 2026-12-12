@@ -1,5 +1,6 @@
 // The schema the model is constrained with: the generic plan schema narrowed to one pack.
 import planSchema from "../../schemas/plan.schema.json" with { type: "json" };
+import { APPROACH, canPlace } from "./memory.ts";
 import type { Mode, Pack, ParamSpec } from "./types.ts";
 
 type Json = Record<string, unknown>;
@@ -65,8 +66,9 @@ export function specialiseSchema(pack: Pack, mode: Mode): object {
   if (vla) {
     const plan = defs.plan as Json;
     // In this order: the model commits to where the target is before it chooses an action.
-    const { v, kind, see, say, steps } = plan.properties as Json;
-    const required = ["v", "kind", "see", "say", "steps"];
+    const place = canPlace(pack);
+    const { v, kind, say } = plan.properties as Json;
+    const required = ["v", "kind", "see", ...(place ? ["also"] : []), "say", "steps"];
     const variants = (defs.do as { anyOf: Json[] }).anyOf;
     const kindOf = (d: Json): string => {
       const motion = pack.capabilities[((d.properties as Json).action as { const: string }).const]!.motion;
@@ -80,13 +82,24 @@ export function specialiseSchema(pack: Pack, mode: Mode): object {
     if (vla.max_plan_actions >= 2 && turns.length > 0 && rest.length > 0) {
       seen.push({ type: "array", minItems: 2, maxItems: 2, prefixItems: [{ anyOf: turns }, { anyOf: rest }], items: false });
     }
-    const [unseenSpec, seenSpec] = (defs.see as { anyOf: Json[] }).anyOf;
+    const approach: Json = {
+      type: "object", additionalProperties: false, required: ["op", "action", "args"],
+      properties: {
+        op: { const: "do" }, action: { const: APPROACH },
+        args: { type: "object", additionalProperties: false, required: ["what", "stop_m"], properties: { what: { type: "string", minLength: 1, maxLength: 60 }, stop_m: { type: "number", minimum: 0, maximum: 2 } } },
+      },
+    };
+    const arrive = variants.filter((d) => pack.capabilities[((d.properties as Json).action as { const: string }).const]!.effects);
+    if (place) seen.push(one([approach]), { type: "array", minItems: 2, maxItems: 2, prefixItems: [approach, { anyOf: arrive }], items: false });
+    const [unseenSpec, spot] = (defs.see as { anyOf: Json[] }).anyOf as [Json, Json];
+    const seenSpec = place ? { ...spot, required: ["what", "x", "y"] } : spot;
+    const also = place ? { also: { type: "array", maxItems: 6, items: seenSpec } } : {};
     const common = { type: "object", additionalProperties: false, required };
     defs.plan = {
       anyOf: [
-        { ...common, properties: { v, kind, see: seenSpec, say, steps: { anyOf: seen } } },
-        // Nothing in sight: look around or work the gripper, but never drive forward blind.
-        { ...common, properties: { v, kind, see: unseenSpec, say, steps: one(variants.filter((d) => kindOf(d) !== "forward")) } },
+        { ...common, properties: { v, kind, see: seenSpec, ...also, say, steps: { anyOf: seen } } },
+        // Nothing in sight: look around, work the gripper or go to a remembered place, but without a memory never drive forward blind.
+        { ...common, properties: { v, kind, see: unseenSpec, ...also, say, steps: { anyOf: [one(variants.filter((d) => place || kindOf(d) !== "forward")), ...seen.slice(1)] } } },
       ],
     };
     delete defs.see;
@@ -101,6 +114,7 @@ export function specialiseSchema(pack: Pack, mode: Mode): object {
   }
 
   delete ((defs.plan as Json).properties as Json).see;
+  delete ((defs.plan as Json).properties as Json).also;
   delete defs.see;
   const cond = defs.cond as Json;
   cond.properties = {

@@ -43,6 +43,15 @@ capabilities:
       target: { type: entity, kinds: [object, zone] }
     motion: { kind: goto, target: target, max_distance_m: 4.5 }
     timeout_s: 25
+  look:
+    title_mk: "погледни"
+    description: "Turn only the camera, the robot stays still; the next frame is taken that way. pan_deg: positive is left, 180 is behind. tilt_deg: -25 is normal, -60 is right below the robot, 0 is far away and up on the walls."
+    block_mk: "погледни {pan_deg}°, наклон {tilt_deg}°"
+    params:
+      pan_deg: { type: number, unit: deg, min: -180, max: 180 }
+      tilt_deg: { type: number, unit: deg, min: -70, max: 10 }
+    motion: { kind: none }
+    timeout_s: 4
   grip:
     title_mk: "фати"
     description: "Close the gripper on the object directly in front."
@@ -111,7 +120,8 @@ sensors:
     max: 100
 
 pose: true
-camera: { width: 384, height: 288, hfov_deg: 62.2, height_m: 0.1 }
+# A wide camera on a post behind the arm. Its head turns by itself (look) and comes back to the front when the robot drives.
+camera: { width: 512, height: 384, hfov_deg: 90, height_m: 0.45, ahead_m: -0.08, tilt_deg: -25 }
 
 safety:
   geofence: { x_min: 0.25, x_max: 3.75, y_min: 0.25, y_max: 2.75 }
@@ -154,20 +164,21 @@ autonomy:
     max_model_calls: 8
     max_consecutive_failures: 3
     send_image: true
-    confirm: [release]
+    confirm: []
     forbid: []
-  vla:                          # camera frames in, one or two small actions out
+  vla:                          # camera frames in, one or two actions out
     enabled: true
     max_cycles: 40
-    max_plan_actions: 2
-    max_plan_distance_m: 0.6
+    max_plan_actions: 3         # approach becomes a turn and a drive, then grip or release
+    max_plan_distance_m: 1.2
+    stand_m: 0.32               # robot centre to the cube between the fingers
     max_actions: 60
     max_time_s: 240
     max_distance_m: 12
     max_model_calls: 40
     max_consecutive_failures: 4
     send_image: true
-    confirm: [release]
+    confirm: []
     forbid: [go_to]             # needs an id the camera cannot give
 
 planner:
@@ -178,11 +189,10 @@ planner:
     - "Entities of kind obstacle are furniture. The robot's centre must stay out of every keep_out rectangle. turn, drive and go_to all move in straight lines, so check the line from the robot to where it would end. If go_to would cross a rectangle, first drive to a corner from which the line to the target is clear."
   vla_notes:
     - "Coloured cubes are 0.06 m wide. Zones are coloured discs on the floor, 0.6 m across."
-    - "The gripper reaches 0.25 m ahead of the camera, so drive 0.25 m less than the distance to the target."
-    - "To pick up a cube: get to it, and when object_in_reach is true, grip. object_in_reach is the only proof that it is close enough."
+    - "To pick up a cube: approach it, then grip. grip works only while object_in_reach is true; if it is false, look at pan_deg 0, tilt_deg -50 and approach again."
     - "While holding is true, the cube is in the gripper and out of the frame. If the instruction was only to pick it up, answer done."
-    - "To deliver a held cube: get to the zone the same way, then release. The held cube is not visible in the frame."
-    - "Once release is in the HISTORY as completed, the cube is delivered: answer done."
+    - "To deliver a held cube: approach the zone, then release. The held cube is not visible in the frame."
+    - "Asked what you see: look at all four sides first, then answer done and name everything you saw in one sentence."
 
 vocabulary:
   - { mk: ["напред", "право", "оди", "вози"], means: "drive" }
@@ -265,4 +275,4 @@ sim:
         arm_3: joint3
         arm_4: joint4
         gripper: gripper_left_joint
-  bindings: { grip: attach, release: detach, wait: wait, say: say }
+  bindings: { look: look, grip: attach, release: detach, wait: wait, say: say }

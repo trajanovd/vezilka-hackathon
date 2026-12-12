@@ -1,0 +1,32 @@
+# A small apple orchard, as large as the demo needs: three rows of slender trees on wire.
+# The moth counts, the wind and the litres are example values, not measurements. Metres, x across the rows, y along them.
+world: 1
+id: farm
+title_mk: "Земјоделство"
+size_m: { x: 14.0, y: 12.6 }
+start: { x: 1.6, y: 1.6, heading_deg: 0 }
+packs: [orchard-sprayer]
+field:
+  wind_mps: 1.8
+  tank_l: 100
+  threshold: 5             # the national apple guide (2016) says 3 to 5 moths in 7 days
+  l_per_m: 0.35            # 1000 L/ha with 3.5 m between the rows
+  reach_m: 2.0             # from the middle of an alley to the rows on both sides
+  pest_mk: "јаболков црв"
+  product_mk: "препарат според советник"
+obstacles:
+  - { id: row_1, name_mk: "ред 1", x: 3.5,  y: 6.5, w: 0.6, d: 7.0, h: 2.8, trees: 7, color: "#5f8a4a", fixed: true }
+  - { id: row_2, name_mk: "ред 2", x: 7.0,  y: 6.5, w: 0.6, d: 7.0, h: 2.8, trees: 7, color: "#5f8a4a", fixed: true }
+  - { id: row_3, name_mk: "ред 3", x: 10.5, y: 6.5, w: 0.6, d: 7.0, h: 2.8, trees: 7, color: "#5f8a4a", fixed: true }
+entities:
+  - { id: trap_1, kind: zone, name_mk: "замка 1", x: 3.5,  y: 1.7, radius_m: 0.3, color: "#D9A521", fixed: true, trap: { row: row_1, moths: 7 } }
+  - { id: trap_2, kind: zone, name_mk: "замка 2", x: 7.0,  y: 1.7, radius_m: 0.3, color: "#D9A521", fixed: true, trap: { row: row_2, moths: 2 } }
+  - { id: trap_3, kind: zone, name_mk: "замка 3", x: 10.5, y: 1.7, radius_m: 0.3, color: "#D9A521", fixed: true, trap: { row: row_3, moths: 1 } }
+  # Each row has the alley east of it. The robot enters at lane_N and sprays its way to end_N.
+  - { id: lane_1, kind: zone, name_mk: "почеток на ред 1", x: 5.25,  y: 1.7, radius_m: 0.3, color: "#1493A6", fixed: true }
+  - { id: lane_2, kind: zone, name_mk: "почеток на ред 2", x: 8.75,  y: 1.7, radius_m: 0.3, color: "#1493A6", fixed: true }
+  - { id: lane_3, kind: zone, name_mk: "почеток на ред 3", x: 12.25, y: 1.7, radius_m: 0.3, color: "#1493A6", fixed: true }
+  - { id: end_1, kind: zone, name_mk: "крај на ред 1", x: 5.25,  y: 10.5, radius_m: 0.3, color: "#1493A6", fixed: true }
+  - { id: end_2, kind: zone, name_mk: "крај на ред 2", x: 8.75,  y: 10.5, radius_m: 0.3, color: "#1493A6", fixed: true }
+  - { id: end_3, kind: zone, name_mk: "крај на ред 3", x: 12.25, y: 10.5, radius_m: 0.3, color: "#1493A6", fixed: true }
+  - { id: base, kind: zone, name_mk: "база", x: 1.6, y: 1.7, radius_m: 0.3, color: "#5b7083", fixed: true }

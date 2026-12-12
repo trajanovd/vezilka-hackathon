@@ -1173,7 +1173,7 @@ The interface needs nothing else. Blocks highlight on `step.start` and `step.end
 
 ### 6.6 Vision-language-action mode
 
-In `vla` mode the model steers by sight. It gets one camera frame, the sensors and the instruction, answers with one or two small actions, and then looks again. It gets no entity ids and no coordinates, so it can work in a room nobody has described to it.
+In `vla` mode the model steers by sight. It gets one camera frame, the sensors and the instruction, answers with one or two actions, and then looks again. It gets no entity ids and no coordinates, so it can work in a room nobody has described to it.
 
 It is the goal loop with a different observation and budget. Everything below the model is the same code:
 
@@ -1187,18 +1187,25 @@ It is the goal loop with a different observation and budget. Everything below th
 
 A `vla` plan carries one extra field, `see`: the point where the target touches the floor, as fractions of the frame from its top left, or `null` when the target is not in the frame. The schema puts it before the steps, so the model commits to what it sees before it acts. The schema also fixes the shape of one look:
 
-- `see` given: one action, or one turn followed by one other action;
-- `see` null: one action that is not a drive forward.
+- one action, one turn followed by one other action, or `approach` followed by what is done on arrival (`grip`, `release`);
+- without odometry or a measured camera, `see` null allows only an action that is not a drive forward.
 
 This shapes the model's answers; it is not a safety rule. `see` is the model's own claim, and only the gateway enforces the shape, in `schema` mode. What keeps the robot safe is the validator and the shield below.
 
-The loop counts how far the robot has turned without a sighting and puts it in the next prompt (`SEARCH`), because the model has no memory of its own. After a full circle the model is told to give up.
+**The model points, the robot measures and remembers** (`src/core/memory.ts`). A small model is poor at angles and forgets the frame before, so with only its last three steps as history it circled for 40 cycles around a zone it had already passed. Now:
+
+- `see` and `also` name what is in the frame (`{"what":"зелена зона","x":0.4,"y":0.5}`). The robot turns each point into a place on the floor, from the camera's height, tilt and field of view, and keeps it with its own odometry. It never reads the map.
+- `approach(what, stop_m)` goes to a named thing, in the frame or from memory. The loop replaces it with a real `turn` and `drive` before the validator, the shield or the person sees the plan. From far away it stops short and measures again.
+- `look(pan_deg, tilt_deg)` turns only the camera's head. The next prompt lists the sides not looked at yet. When the robot drives, the head comes back to the front.
+- After `grip` and `release` the history says what is held, and how far from the start and from the nearest place it was put down, so the model knows that it is done.
+
+A pack turns this on with `pose: true` and a `camera` that has `hfov_deg`, `height_m`, and optionally `ahead_m` and `tilt_deg`; `autonomy.vla.stand_m` is how far from a thing the gripper closes. Without them the model gets the angles and distances as text, as before.
 
 **The safety layer knows more than the model.** The model does not know where the fence or the no-go zones are. The validator and the shield do, because they use the robot's own odometry.
 
 A frame that does not arrive ends the run with S04. The robot never drives on an old picture.
 
-**What this is, and what it is not.** The model is `qwen4-3`, a general vision-language model that writes actions as text, one look every two seconds or so. It is not a neural policy trained on robot data, and it does not control motors continuously. The robot stands still between looks.
+**What this is, and what it is not.** The model is `qwen4-3`, a general vision-language model that writes actions as text, one look every two seconds or so. It is not a neural policy trained on robot data, and it does not control motors continuously. The robot stands still while the model thinks.
 
 **Connecting a trained VLA model.** Set `POLICY_URL` to an HTTP server that wraps the model (OpenVLA, SmolVLA, π0). In `vla` mode `/api/plan` then calls it instead of the chat model:
 
@@ -1415,7 +1422,7 @@ The server is stateless for the sandbox: the session runs in the browser.
 | `GET /api/catalog` | | `{ packs, worlds }`: ids and titles |
 | `POST /api/goal/end` | `{ session }` | frees the goal lease |
 | `GET /packs/<id>.yaml`, `GET /worlds/<id>.yaml` | | the file |
-| `POST /api/plan` | `{ session, pack_id, mode, text, observation, image?, clarifications?, history?, left?, feedback?, think?, looked_deg? }` | `{ raw, latency_ms, model }` |
+| `POST /api/plan` | `{ session, pack_id, mode, text, observation, image?, clarifications?, history?, left?, feedback?, think?, memory? }` | `{ raw, latency_ms, model }` |
 | `POST /api/stt` | body is the audio, `Content-Type: audio/webm` | `{ text }` |
 | `POST /api/tts` | `{ text }` | audio bytes |
 | `POST /api/seal` | `{ session, records, head }` | `{ sealed_at, mac }` |

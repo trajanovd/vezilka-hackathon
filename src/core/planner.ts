@@ -54,6 +54,8 @@ function errorCode(err: unknown): string {
 export async function plan(args: {
   input: PlanInput;
   requestPlan: RequestPlan;
+  /** Works out what the answer leaves to the robot, before it is checked or shown. Throws a sentence for the model. */
+  complete?: (doc: unknown) => unknown;
   validate: (doc: unknown) => Verdict;
   emit: Emit;
   maxCalls: 1 | 2;
@@ -100,7 +102,14 @@ export async function plan(args: {
       error: cutOff ? "finish_reason=length: the answer was cut off" : null,
     });
 
-    const parsed = parseAnswer(res.raw);
+    let parsed = parseAnswer(res.raw);
+    if (parsed.ok && args.complete) {
+      try {
+        parsed = { ok: true, doc: args.complete(parsed.doc) };
+      } catch (err) {
+        parsed = { ok: false, detail: (err as Error).message };
+      }
+    }
     if (!parsed.ok) {
       const verdict = schemaVerdict(cutOff ? `${parsed.detail}; finish_reason=length` : parsed.detail);
       emit("verdict", verdict);

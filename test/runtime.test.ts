@@ -913,11 +913,16 @@ describe("vla mode is the loop with a camera and no map", () => {
     expect(st.of("goal.end")[0]).toMatchObject({ status: "done" });
   });
 
-  test("the model is told how far round it has looked, and a sighting resets it", async () => {
-    const turn = (see: unknown) => ({ v: 1, kind: "plan", see, say: "Барам.", steps: [doStep("turn", { angle_deg: -45 })] });
-    const st = sessionStage({ raws: [turn(null), turn(null), turn({ x: 0.5, y: 0.6 }), doneDoc], image: FRAME });
+  test("approach becomes a turn and a drive, and the model is reminded of what it saw", async () => {
+    const go = (what: string) => ({ v: 1, kind: "plan", see: null, also: [{ what: "сина коцка", x: 0.3, y: 0.5 }], say: "Одам.", steps: [{ op: "do", action: "approach", args: { what, stop_m: 0.32 } }] });
+    const st = sessionStage({ raws: [go("нешто друго"), go("сината коцка"), doneDoc], image: FRAME });
     await st.s.vla("најди ја коцката", "text");
-    expect(st.asked.map((a) => a.looked_deg)).toEqual([0, 45, 90, 0]);
+    expect(st.asked[0]?.memory).toContain("Nothing seen yet.");
+    expect(st.asked[1]?.memory).toContain("- сина коцка: ");
+    expect(st.asked[1]?.history?.[0]).toContain('"нешто друго" is neither in see');
+    const ran = st.of("plan").find((p) => p["steps"]) as unknown as { steps: { action: string }[] };
+    expect(ran.steps.map((s) => s.action)).toEqual(["turn", "drive"]);
+    expect(st.asked[2]?.history?.[1]).toContain("approach(сина коцка): turn(");
   });
 
   test("goal mode reasons after a rejection, vla never does", async () => {
@@ -991,7 +996,7 @@ describe("the stop button and the waiters", () => {
 });
 
 test("vla caps one plan's travel with max_plan_distance_m", async () => {
-  const st = sessionStage({ raws: [planOf(doStep("drive", { distance_m: 0.8 })), doneDoc], image: FRAME });
+  const st = sessionStage({ raws: [planOf(doStep("drive", { distance_m: 1.5 })), doneDoc], image: FRAME });
   await st.s.vla("вози напред", "text");
   // the run may still travel 12 m; one answer between two frames may not
   expect(st.of("verdict")[0]?.["violations"]).toMatchObject([{ rule: "V12" }]);

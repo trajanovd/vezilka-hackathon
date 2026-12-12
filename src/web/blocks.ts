@@ -26,6 +26,9 @@ const LOCK = "M4.2 7.2h7.6v6H4.2zM5.7 7V5.2a2.3 2.3 0 0 1 4.6 0V7";
 const AGAIN = "M12.800 6.600A5 5 0 1 0 13 9.400M13.200 3.400v3.400H9.800";
 const STOP = "M5.3 2h5.4L14 5.3v5.4L10.7 14H5.3L2 10.7V5.3zM5.6 8h4.8";
 
+/** One executed step as a line of Python, with the names the pack gives its actions and parameters. */
+export const python = (s: { action: string; args: Record<string, Scalar> }): string =>
+  `robot.${s.action}(${Object.entries(s.args).map(([k, v]) => `${k}=${typeof v === "number" ? Math.round(v * 100) / 100 : typeof v === "boolean" ? (v ? "True" : "False") : JSON.stringify(v)}`).join(", ")})`;
 /** 0.5 → 0,5 */
 export const mk = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",").replace("-", "−");
 
