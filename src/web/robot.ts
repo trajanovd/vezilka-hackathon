@@ -1,7 +1,7 @@
 // The robot as it looks. The simulator knows a circle and a point in front of it; everything here
 // (wheels, arm, fingers, light) is drawn from that state and nothing here feeds back into it.
 import {
-  BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector3,
+  BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, TorusGeometry,
   type Object3D,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -82,9 +82,6 @@ export function createRobot(pack: Pack, invalidate: () => void): RobotModel {
   halo.scale.setScalar(0.07);
   halo.position.set(-AXLE_X, 0, body.height_m + 0.012);
   base.add(halo);
-
-  const neck = pack.camera?.ahead_m !== undefined ? post(pack.camera.ahead_m, pack.camera.height_m ?? 0.4) : null;
-  if (neck) object.add(neck.group);
 
   let urdf: URDFRobot | null = null;
   let dead = false;
@@ -256,7 +253,6 @@ export function createRobot(pack: Pack, invalidate: () => void): RobotModel {
     last = { x, y, heading: state.pose.heading_deg, now };
     object.position.set(x, y, 0);
     object.rotation.z = rad;
-    if (neck) neck.head.rotation.set(0, (-state.head.tilt_deg * Math.PI) / 180, (state.head.pan_deg * Math.PI) / 180, "ZYX");
 
     if (urdf) {
       urdf.setJointValues({
@@ -314,28 +310,6 @@ export function createRobot(pack: Pack, invalidate: () => void): RobotModel {
       object.removeFromParent();
     },
   };
-}
-
-// ---------------------------------------------------------------- the camera's post
-
-/** A bent tube beside the arm with a small camera on top that turns and tilts. Its lens is where the robot's picture is taken from. */
-function post(x: number, z: number) {
-  const group = new Group(), head = new Group();
-  const dark = new MeshStandardMaterial({ color: "#2a2f35", roughness: 0.55 }), shell = new MeshStandardMaterial({ color: "#f4f6f8", roughness: 0.4 });
-  const add = (to: Object3D, g: Mesh["geometry"], m: MeshStandardMaterial, px: number, py: number, pz: number): Mesh => {
-    const mesh = new Mesh(g, m);
-    mesh.position.set(px, py, pz);
-    mesh.castShadow = true;
-    to.add(mesh);
-    return mesh;
-  };
-  const bend = new CatmullRomCurve3([[x - 0.03, 0.1, 0.09], [x - 0.03, 0.1, z * 0.6], [x - 0.025, 0.07, z - 0.07], [x - 0.02, 0.01, z - 0.045], [x - 0.02, 0, z - 0.02]].map(([a, b, c]) => new Vector3(a, b, c)));
-  add(group, new TubeGeometry(bend, 32, 0.006, 10), dark, 0, 0, 0);
-  head.position.set(x, 0, z);
-  add(head, new RoundedBoxGeometry(0.045, 0.075, 0.042, 4, 0.012), shell, -0.02, 0, 0);
-  add(head, new CylinderGeometry(0.014, 0.016, 0.012, 24), dark, 0.006, 0, 0).rotation.z = Math.PI / 2;
-  group.add(head);
-  return { group, head };
 }
 
 // ---------------------------------------------------------------- TurtleBot3
