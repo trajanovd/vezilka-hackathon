@@ -1,5 +1,5 @@
-// The landing page: the opening of the hero, one reveal, and the sandbox opened full screen in a frame.
-// It imports nothing from the sandbox; the full-screen view is the sandbox itself, untouched, in an iframe.
+// The landing page: the opening of the hero, the text coming in, and a link to the sandbox.
+// It imports nothing from the sandbox, which is its own page.
 import "./home.css";
 
 // The opening is tied to the top of the page, so a reload starts there instead of where the visitor left off.
@@ -7,7 +7,6 @@ history.scrollRestoration = "manual";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** In development Vite still serves the sandbox at /; the build moves it to /sandbox/ (vite.config.ts). */
 const SANDBOX = import.meta.env.DEV ? "/" : "/sandbox/";
-document.querySelector<HTMLAnchorElement>("[data-newtab]")!.href = SANDBOX;
 
 // ---------------------------------------------------------------- the opening
 // On load (time): the frames fade in, „Претставуваме“ rises from behind the line. After that everything
