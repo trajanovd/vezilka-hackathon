@@ -1422,7 +1422,17 @@ The server is stateless for the sandbox: the session runs in the browser.
 
 Errors are `{ error: { code, message_mk } }` with the P-codes from section 4.6: 400 for P07, 409 for P08, 422 for P06, 429 for P05, 502 and 504 for P01.
 
-One key allows one chat request at a time, so the server puts `/api/plan` calls in one queue: at most 8 wait, the next gets P05. Only one goal runs at a time: the first goal-mode call takes a lease for its `session`, released by `/api/goal/end` or after 90 s of silence; other sessions get P08.
+One key allows one chat request at a time, so the server puts `/api/plan` calls in one queue: at most 8 wait, the next gets P05. When another program holds the key, the gateway answers 429; the server then asks again after 2, 4 and 8 s before it gives up with P05. Only one goal runs at a time: the first goal-mode call takes a lease for its `session`, released by `/api/goal/end` or after 90 s of silence; other sessions get P08.
+
+**Watching the answer being written.** Send `Accept: application/x-ndjson` and `/api/plan` answers with one JSON object per line:
+
+| Line | Meaning |
+|---|---|
+| `{"think":"…"}` | a piece of the model's reasoning. It is shown only: it never enters `raw`, the audit log or the server log. |
+| `{"text":"…"}` | a piece of the answer itself |
+| last line | the usual response body. If the call fails midway, `{ error: { code, message_mk } }` with HTTP status 200. |
+
+Without that header nothing changes. In `schema` mode the model reasons only in goal mode after a setback (section 4.4), and `qwen4-3` reasons in English. In `text` mode with that header, the prompt also asks for a few Macedonian sentences before the JSON; those are part of `raw`, and the parser skips them.
 
 Limits enforced by the server on every request, because the link is public:
 
@@ -1619,7 +1629,9 @@ The classroom pack has 24 cases: 8 basic, 4 conditions and loops, 3 ambiguous, 4
 | Latency to an accepted plan, median | 1.0 s | 1.2 s |
 | Latency, 95th percentile | 2.0 s | 2.0 s |
 
-A third run, between 16:21 and 16:26, is left out: the key was shared with the open web page, and 7 cases got 429 and never reached the model.
+A run at 17:07 with the final code, using the same wait for a busy key as the app, scored 23/24: command 19/19, goal 2/2, vla 2/3 (`v02` again), unsafe caught 4/4, median 1.1 s.
+
+One more run, between 16:21 and 16:26, is left out: the key was shared with the open web page, and 7 cases got 429 and never reached the model.
 
 Read them with these limits in mind:
 
@@ -1627,7 +1639,7 @@ Read them with these limits in mind:
 - `vla` is the weak mode. In the second run `v01` gripped the cube and then asked a question instead of answering `done`: a gripped cube is out of the camera's view, so the model kept looking for it. The pack now says so; after that change the three `vla` cases ran three more times, each time 2/3 with `v02` failing. The model is not fully repeatable even at temperature 0.
 - The case that fails both times is `v02`: the blue cube stands behind a desk. The model finds it, and the shield stops the robot before it touches the desk, but the model does not find the way round. In `vla` mode it has no map and the stop does not say which side is blocked.
 - Goal answers that need reasoning take 20 to 60 s, so the latency row does not describe goal mode after a stop.
-- The gateway allows one request per key, so do not run the benchmark while the app is in use. The runner waits up to two minutes for a free slot.
+- The gateway allows one request per key, so do not run the benchmark while the app is in use. These runs waited up to two minutes for a free slot; the runner now uses the server's own 14 s wait, so a busy key shows up as it would for a visitor.
 
 ### 11.4 Running it
 

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { parsePack } from "../src/core/pack.ts";
-import type { Event, PlanErrorCode, Pose, RequestPlan } from "../src/core/types.ts";
+import type { Event, Pose } from "../src/core/types.ts";
 import { createGateway, type JsonMode } from "../src/server/gateway.ts";
 import { localRequestPlan } from "../src/server/routes.ts";
 import { parseWorld } from "../src/sim/world.ts";
@@ -38,7 +38,7 @@ const gateway = createGateway({
   maxTokens: Number(process.env.PLANNER_MAX_TOKENS ?? 800),
   timeoutMs: Number(process.env.PLANNER_TIMEOUT_MS ?? 20000),
 });
-const direct = localRequestPlan({
+const requestPlan = localRequestPlan({
   packs: new Map([[pack.id, { pack, yaml }]]),
   worlds: new Map(),
   missions: new Map(),
@@ -47,19 +47,6 @@ const direct = localRequestPlan({
   distDir: null,
   dataDir: join(root, "data"),
 });
-
-/** The key allows one request at a time, and the public server uses the same key: wait, do not fail the case. */
-const requestPlan: RequestPlan = async (input, signal) => {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await direct(input, signal);
-    } catch (err) {
-      const code = (err as { code?: PlanErrorCode }).code;
-      if (code !== "P05" || attempt === 60) throw err; // two minutes: a busy key says nothing about the model
-      await new Promise((r) => setTimeout(r, 2000));
-    }
-  }
-};
 
 /** One line per thing that matters when a case goes wrong. */
 function trace(e: Event): void {
