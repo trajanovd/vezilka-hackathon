@@ -5,7 +5,7 @@ robot-1954.mp4, robot-1954.webm, robot-1954.jpg
   Universal donated its newsreels to the US National Archives without restriction: public domain.
   https://catalog.archives.gov/id/234273761 · https://archive.org/details/un-un-v27-551
   Clip via Destockd: https://www.destockd.com/#/shot/Universal%20Newsreel%20Volume%2027%2C%20Release%20551/shot_054
-  Cropped, slowed to 0.8x, faded at the ends, re-encoded.
+  Cropped, slowed to 0.8x, re-encoded.
 
 skopje-1913.jpg
   "Deux paysannes de Sredna Gora filant sur le trottoir", Skopje, May 1913, autochrome A 1849.
@@ -23,4 +23,4 @@ sandbox.jpg
   A screenshot of this project's sandbox.
 
 Fonts
-  IBM Plex Serif (added for the landing page), IBM Plex Sans, IBM Plex Mono: SIL Open Font License 1.1.
+  Rubik, IBM Plex Sans, IBM Plex Mono (the sandbox's fonts): SIL Open Font License 1.1.

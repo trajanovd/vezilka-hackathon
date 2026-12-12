@@ -12,30 +12,51 @@
   </head>
   <body>
     <header class="hero" id="top">
-      <div class="pin">
-        <figure class="frame left" aria-hidden="true"><img src="/home/skopje-1913.jpg" alt="" /></figure>
-        <figure class="frame right" aria-hidden="true"><img src="/home/ohrid-1913.jpg" alt="" /></figure>
-        <figure class="frame center" aria-hidden="true">
+      <div class="scene">
+        <div class="panel left" aria-hidden="true"><img src="/home/skopje-1913.jpg" alt="" /></div>
+        <div class="panel right" aria-hidden="true"><img src="/home/ohrid-1913.jpg" alt="" /></div>
+        <div class="window" aria-hidden="true">
           <video autoplay muted loop playsinline preload="auto" poster="/home/robot-1954.jpg">
             <source src="/home/robot-1954.webm" type="video/webm" />
             <source src="/home/robot-1954.mp4" type="video/mp4" />
           </video>
-          <div class="shade"></div>
-        </figure>
-        <div class="grain" aria-hidden="true"></div>
-        <p class="intro"><span>Претставуваме</span></p>
-        <div class="title">
-          <h1><span>Везилка VLA</span></h1>
-          <p class="punch">Патот на Везилка до автономните роботи.</p>
+          <div class="ground"></div>
         </div>
-        <p class="cue" aria-hidden="true">Лизгај надолу</p>
+        <div class="grain" aria-hidden="true"></div>
+        <svg class="words" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <path id="arc-intro" d="M 300 500 A 5200 5200 0 0 1 1300 500" />
+            <path id="arc-title" d="M 160 492 A 5200 5200 0 0 1 1440 492" />
+            <clipPath id="above"><rect x="0" y="0" width="1600" height="528" /></clipPath>
+            <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+              <stop data-a offset="0" stop-color="#fff" />
+              <stop data-b offset="0" stop-color="#fff" stop-opacity="0" />
+            </linearGradient>
+            <mask id="sweep-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900"><rect x="140" y="300" width="1320" height="240" fill="url(#sweep)" /></mask>
+          </defs>
+          <g clip-path="url(#above)">
+            <g class="intro-g"><text class="intro-t"><textPath href="#arc-intro" startOffset="50%" text-anchor="middle">Претставуваме</textPath></text></g>
+            <g class="title-g" mask="url(#sweep-mask)"><text class="title-t"><textPath href="#arc-title" startOffset="50%" text-anchor="middle">Везилка VLA</textPath></text></g>
+          </g>
+        </svg>
+        <h1 class="visually-hidden">Везилка VLA</h1>
+        <p class="punch">Патот на Везилка до автономните роботи.</p>
+        <button type="button" class="cue">Лизгај надолу</button>
       </div>
     </header>
 
+    <nav class="pill" aria-label="Главна">
+      <a class="pill-name" href="#top">Везилка VLA</a>
+      <span class="pill-sep"></span>
+      <a class="pill-go" href="#probaj">Пробај сам</a>
+    </nav>
+
     <main>
       <section class="about" id="za">
+        <div class="sheet">
         <p class="lead">Везилка VLA е рамка што им овозможува на моделите на Везилка безбедно да управуваат со роботи. Му кажувате на роботот на македонски што да направи, моделот предлага план, а строги правила го проверуваат секој чекор пред роботот да се помрдне. Роботот се опишува во една датотека, па истата рамка работи за секој робот, во секоја област.</p>
-        <p class="fine">Плановите ги прави <span class="mono">qwen4-3</span>, модел за јазик и слика, преку платформата на Везилка. Проверено во симулација.</p>
+        <p class="fine"><span class="tag">Модел: qwen4-3 преку Везилка, јазик и слика</span><span class="tag">Проверено во симулација</span></p>
+        </div>
       </section>
 
       <section class="try" id="probaj">
@@ -53,12 +74,12 @@
     </footer>
 
     <div class="app" hidden>
-      <div class="app-bar">
-        <span class="app-name">Везилка VLA · песочник</span>
-        <a class="app-btn" data-newtab href="/sandbox/" target="_blank" rel="noopener">Нов таб ↗</a>
-        <button type="button" class="app-btn" data-close>Затвори ✕</button>
-      </div>
       <iframe title="Песочникот на Везилка VLA" allow="microphone; fullscreen; autoplay"></iframe>
+      <div class="app-bar">
+        <button type="button" class="app-btn" data-close>← Назад</button>
+        <span class="app-sep"></span>
+        <a class="app-btn" data-newtab href="/sandbox/" target="_blank" rel="noopener">Нов таб ↗</a>
+      </div>
     </div>
   </body>
 </html>

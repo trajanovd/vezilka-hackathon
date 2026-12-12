@@ -1,10 +1,12 @@
-/* The landing page. Colours and fonts are the sandbox's (tokens.css); IBM Plex Serif is added for the titles. */
+/* The landing page, dressed like the sandbox: its colours and fonts (tokens.css), Rubik for what people read,
+   floating white cards with the same lift, notebook paper, pill buttons. */
 @import "./tokens.css";
-@import "@fontsource/ibm-plex-serif/400.css";
-@import "@fontsource/ibm-plex-serif/500.css";
 
 :root {
-  --serif: "IBM Plex Serif", Georgia, serif;
+  --serif: var(--child);
+  --lift: 0 0 0 1px var(--line), 0 14px 36px -14px rgb(26 35 46 / 0.4);
+  --rule: #dbe7f3;
+  --q: 22px;
   --night: #0a0b0d;
   --cream: #f3eee5;
   --open: 1.15s;
@@ -17,59 +19,62 @@ a { color: inherit; }
 .mono { font-family: var(--mono); font-size: 0.92em; }
 
 /* ---------------------------------------------------------------- hero
-   Pinned while the first part of the scroll opens it (home.ts sets --e from 0 to 1):
-   three frames, the side ones slide out, the middle one opens to the full screen, then the title. */
-.hero { position: relative; height: 240vh; background: var(--night); color: var(--cream); --e: 0; --gap: 8px; --side: 27vw; }
-.pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.frame { position: absolute; top: var(--gap); bottom: var(--gap); margin: 0; overflow: hidden; border-radius: 4px; background: #15171a; opacity: 0; transition: opacity 1.1s var(--ease-out); }
-.frame img, .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.left { left: var(--gap); width: calc(var(--side) - var(--gap) * 1.5); transform: translateX(calc(var(--e) * -105%)); }
-.right { right: var(--gap); width: calc(var(--side) - var(--gap) * 1.5); transform: translateX(calc(var(--e) * 105%)); }
-.left img, .right img { filter: saturate(0.55) sepia(0.15) contrast(1.05) brightness(0.72); transform: scale(calc(1.04 + var(--e) * 0.08)); }
-.left img { object-position: 30% 50%; }
-.right img { object-position: 50% 62%; }
-/* the middle frame is the whole screen, shown through a window that opens */
-.center { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; background: var(--night);
-  clip-path: inset(calc(var(--gap) * (1 - var(--e))) calc((var(--side) + var(--gap) * 0.5) * (1 - var(--e))) calc(var(--gap) * (1 - var(--e))) calc((var(--side) + var(--gap) * 0.5) * (1 - var(--e))) round calc(4px * (1 - var(--e)))); }
-.center video { object-position: 40% 55%; filter: contrast(1.3) brightness(0.6); transform: scale(calc(1.12 - var(--e) * 0.12)); }
-.shade { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 50%, rgb(0 0 0 / calc(0.15 + var(--e) * 0.35)), rgb(0 0 0 / 0.55)); }
-.grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.14; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: grain 0.9s steps(3) infinite; }
+   A pinned stage. home.ts drives it: the entrance runs on time, everything after follows the scroll.
+   --l1 --l2: the inner edges of the side photos, in % of the width; the middle is a window between them. */
+.hero { position: relative; height: 190vh; background: var(--night); color: var(--cream); --l1: 27; --l2: 69; --tilt: 0; }
+.hero.collapsed { height: 120vh; }
+.scene { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); }
+.panel { position: absolute; top: 0; bottom: 0; overflow: hidden; opacity: 0; transition: opacity 1.1s var(--ease-out) 0.15s; }
+.panel img { position: absolute; top: -2%; height: 104%; width: 34vw; max-width: none; object-fit: cover; filter: saturate(0.55) sepia(0.14) contrast(1.06) brightness(0.74); }
+.left { left: 0; width: calc(var(--l1) * 1% - 3px); transform-origin: 0% 100%; transform: rotate(calc(var(--tilt) * -1.6deg)) translateX(calc(var(--tilt) * -0.6vw)); }
+.left img { right: 0; object-position: 34% 50%; }
+.right { left: calc(var(--l2) * 1% + 3px); right: 0; transform-origin: 100% 100%; transform: rotate(calc(var(--tilt) * 1.6deg)) translateX(calc(var(--tilt) * 0.6vw)); }
+.right img { left: 0; object-position: 50% 60%; }
+.window { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s var(--ease-out) 0.15s; clip-path: inset(0 calc(100% - var(--l2) * 1%) 0 calc(var(--l1) * 1%)); }
+.window video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 46% 12%; filter: contrast(1.35) brightness(0.6); }
+/* the dark ground the words rise from, like a horizon */
+.ground { position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.45) 0%, rgb(0 0 0 / 0) 22%, rgb(0 0 0 / 0.05) 46%, rgb(6 6 8 / 0.52) 64%, rgb(6 6 8 / 0.82) 100%); }
+.grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.15; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: grain 0.9s steps(3) infinite; }
 @keyframes grain { 33% { transform: translate(-6px, 4px); } 66% { transform: translate(5px, -5px); } }
 
-/* words rise out of a line, like a title card */
-.intro, .title h1 { overflow: hidden; }
-.intro span, .title h1 span { display: inline-block; transform: translateY(110%); transition: transform 1.1s var(--ease-film); }
-.intro { position: absolute; z-index: 3; left: 0; right: 0; top: 50%; margin: 0; padding-bottom: 0.12em; transform: translateY(-50%); text-align: center; font: 400 clamp(28px, 3.4vw, 46px)/1.15 var(--serif); color: var(--cream); transition: opacity 0.6s var(--ease-out); }
-.title { position: absolute; z-index: 3; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; pointer-events: none; }
-h1 { margin: 0; padding-bottom: 0.08em; font: 500 clamp(56px, 10vw, 150px)/1 var(--serif); letter-spacing: -0.02em; text-shadow: 0 6px 50px rgb(0 0 0 / 0.4); }
-.punch { margin: 18px 0 0; max-width: 32ch; font: 400 clamp(18px, 1.8vw, 25px)/1.4 var(--sans); color: rgb(243 238 229 / 0.92); text-wrap: balance; opacity: 0; transform: translateY(14px); transition: opacity 0.9s var(--ease-out) 0.35s, transform 1s var(--ease-out) 0.35s; }
-.cue { position: absolute; z-index: 3; left: 0; right: 0; bottom: 24px; margin: 0; text-align: center; font: 400 13px/1 var(--sans); color: rgb(243 238 229 / 0.7); opacity: 0; transition: opacity 0.8s var(--ease-out); }
+.words { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.intro-t { font: 400 46px var(--child); fill: var(--cream); letter-spacing: 0.5px; }
+.title-t { font: 600 132px var(--child); fill: var(--cream); letter-spacing: -3px; }
+/* the entrance: the word rises out from behind the line, 1.5 times its height */
+.intro-g { transform: translateY(92px); transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.8s; }
+.hero.entered .intro-g { transform: none; }
+.punch { position: absolute; left: 0; right: 0; top: 63%; margin: 0 auto; max-width: 30ch; padding: 0 20px; text-align: center; font: 400 clamp(17px, 1.6vw, 23px)/1.4 var(--child); color: rgb(243 238 229 / 0.9); text-wrap: balance; opacity: 0; }
+.cue { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; padding: 8px 12px; border: 0; background: none; color: rgb(243 238 229 / 0.72); font: 400 13px/1 var(--sans); cursor: pointer; opacity: 0; transition: opacity 0.6s var(--ease-out) 0.8s; }
+.hero.entered .panel, .hero.entered .window { opacity: 1; }
+.hero.entered .cue { opacity: var(--cue, 1); transition-delay: 0s; }
 
-.hero.loaded .frame { opacity: 1; }
-.hero.loaded .right { transition-delay: 0.12s; }
-.hero.loaded .center { transition-delay: 0.06s; }
-.hero.said .intro span { transform: none; }
-.hero.said .cue { opacity: 1; }
-.hero.opening .intro { opacity: 0; }
-.hero.opening .cue { opacity: 0; }
-.hero.titled h1 span { transform: none; }
-.hero.titled .punch { opacity: 1; transform: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ---------------------------------------------------------------- one paragraph */
-main { position: relative; z-index: 1; background: var(--sky-low); }
-.about { max-width: 860px; margin: 0 auto; padding: clamp(110px, 20vh, 200px) 28px clamp(90px, 16vh, 160px); }
-.lead { margin: 0; font: 400 clamp(24px, 2.6vw, 34px)/1.42 var(--serif); letter-spacing: -0.005em; color: var(--ink); }
-.fine { margin: 34px 0 0; font-size: 15px; color: var(--ink-2); }
+/* the bar, in the sandbox's pill: it comes down once the stage is open */
+.pill { position: fixed; z-index: 30; top: 16px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 6px 0 14px; border-radius: 22px; background: var(--panel-raised); box-shadow: var(--lift); transform: translateY(calc(-100% - 24px)); transition: transform 0.6s var(--ease-out); }
+.pill.on { transform: none; }
+.pill-name { font: 600 15px/1 var(--child); color: var(--ink); text-decoration: none; padding-right: 8px; }
+.pill-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
+.pill-go { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 16px; background: var(--ok); color: #fff; font: 600 13px/1 var(--sans); text-decoration: none; }
+
+/* ---------------------------------------------------------------- one paragraph, on the chat's notebook paper */
+main { position: relative; z-index: 1; background: linear-gradient(var(--sky), var(--sky-low) 70%); }
+.about { padding: clamp(90px, 16vh, 160px) 24px clamp(70px, 12vh, 120px); }
+.sheet { max-width: 900px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) clamp(24px, 5vw, 60px); border-radius: 18px; box-shadow: var(--lift);
+  background: linear-gradient(var(--rule) 1px, transparent 1px) 0 -1px / var(--q) var(--q), linear-gradient(90deg, var(--rule) 1px, transparent 1px) -1px 0 / var(--q) var(--q), var(--panel-raised); }
+.lead { margin: 0; font: 400 clamp(22px, 2.4vw, 31px)/1.45 var(--child); color: var(--ink); }
+.fine { margin: 26px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tag { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 13px; background: #e6eef8; color: #27467a; font: 500 13px/1 var(--child); }
 .reveal { opacity: 0; transform: translateY(28px); transition: opacity 1s var(--ease-out), transform 1.1s var(--ease-out); }
 .reveal.seen { opacity: 1; transform: none; }
 
 /* ---------------------------------------------------------------- try it */
-.try { padding: 0 24px clamp(90px, 14vh, 140px); text-align: center; }
-.try h2 { margin: 0 0 40px; font: 400 clamp(40px, 5.4vw, 72px)/1 var(--serif); letter-spacing: -0.02em; }
-.stage { position: relative; display: block; width: min(100%, 1240px); margin: 0 auto; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); cursor: pointer; box-shadow: 0 40px 100px -40px rgb(26 35 46 / 0.5); aspect-ratio: 16 / 10; }
+.try { padding: 0 24px clamp(90px, 14vh, 140px); text-align: center; scroll-margin-top: 92px; }
+.try h2 { margin: 0 0 36px; font: 600 clamp(40px, 5.4vw, 72px)/1 var(--child); letter-spacing: -0.02em; color: var(--ink); }
+.stage { position: relative; display: block; width: min(100%, 1240px); margin: 0 auto; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: var(--sky); cursor: pointer; box-shadow: var(--lift), 0 50px 100px -50px rgb(26 35 46 / 0.55); aspect-ratio: 16 / 10; }
 .stage img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform 0.8s var(--ease-out), filter 0.4s; }
-.stage:hover img, .stage:focus-visible img { transform: scale(1.015); filter: brightness(0.92); }
-.go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 10px; padding: 16px 26px; border-radius: 999px; background: var(--select); color: #fff; font: 600 17px/1 var(--sans); box-shadow: 0 14px 40px -10px rgb(21 101 224 / 0.7); transition: transform 0.25s var(--ease-out); }
+.stage:hover img, .stage:focus-visible img { transform: scale(1.015); filter: brightness(0.94); }
+.go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 26px; border-radius: 26px; background: var(--ok); color: #fff; font: 600 18px/1 var(--sans); box-shadow: 0 2px 0 color-mix(in srgb, var(--ok) 70%, #000), 0 16px 40px -12px rgb(29 127 82 / 0.7); transition: transform 0.25s var(--ease-out); }
 .go svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .stage:hover .go { transform: translate(-50%, -50%) scale(1.04); }
 
@@ -78,22 +83,20 @@ main { position: relative; z-index: 1; background: var(--sky-low); }
 .foot p { margin: 0 auto 6px; max-width: 900px; }
 .foot a { color: var(--ink); }
 
-/* ---------------------------------------------------------------- the app, full screen */
-.app { position: fixed; z-index: 100; inset: 0; display: flex; flex-direction: column; background: var(--panel); transform-origin: 0 0; }
+/* ---------------------------------------------------------------- the app, full screen; one floating pill to come back */
+.app { position: fixed; z-index: 100; inset: 0; background: var(--sky); transform-origin: 0 0; overflow: hidden; }
 .app[hidden] { display: none; }
-.app-bar { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 16px; background: var(--ink); color: var(--cream); font: 500 13px/1 var(--sans); }
-.app-name { flex: 1; font-family: var(--serif); font-size: 15px; }
-.app-btn { font: 500 13px/1 var(--sans); color: var(--cream); background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.14); border-radius: 999px; padding: 7px 12px; text-decoration: none; cursor: pointer; }
-.app-btn:hover { background: rgb(255 255 255 / 0.16); }
-.app iframe { flex: 1; width: 100%; border: 0; background: var(--panel); }
+.app iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--sky); }
+.app-bar { position: absolute; z-index: 1; left: 50%; bottom: 16px; translate: -50% 0; display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 6px; border-radius: 22px; background: var(--panel-raised); box-shadow: var(--lift); }
+.app-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: none; color: var(--ink); font: 500 13px/1 var(--sans); text-decoration: none; cursor: pointer; }
+.app-btn:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.app-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
 
 @media (max-width: 760px) {
-  .hero { --side: 16vw; --gap: 5px; }
-  .fine { font-size: 14px; }
+  .panel img { width: 60vw; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero { height: auto; --e: 1; }
-  .pin { position: relative; }
-  .frame, .intro span, .title h1 span, .punch, .reveal { transition: none !important; }
+  .hero, .hero.collapsed { height: 100vh; height: 100svh; }
+  .panel, .window, .intro-g, .cue, .pill, .reveal { transition: none !important; }
   .grain { animation: none; }
 }
