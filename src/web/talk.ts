@@ -32,6 +32,11 @@ const written = (r: { source: "model" | "team"; model?: string; date?: string } 
   r?.source === "team" ? "напишано од тимот" : ["снимен одговор", r?.model, r?.date].filter(Boolean).join(" · ");
 const offer = (r: { source: "model" | "team" } | null) => (r?.source === "team" ? "Користи одговор од тимот" : "Користи снимен одговор");
 
+/** Camera frames and the model's private notes are drawn by mind.ts; the chat keeps what was said and the plan. */
+const TRACE_ELSEWHERE = true;
+/** The loop always looks (VLA), so the Цел/Гледај switch is not shown. Set true to bring it back. */
+const SHOW_MODES = false;
+
 export const mountTalk: Mount = (el, app) => {
   el.classList.add("talk");
 
@@ -97,7 +102,8 @@ export const mountTalk: Mount = (el, app) => {
   type Note = { el: HTMLElement; head: HTMLElement; work: HTMLDetailsElement; aloud: HTMLElement; text: string; since: number };
   let note: Note | null = null;
   function think() {
-    if (note || app.ui.recorded) return;
+    // The reasoning is shown in the agent's stack (mind.ts), not in the chat.
+    if (TRACE_ELSEWHERE || note || app.ui.recorded) return;
     page.querySelector(".ghosts")?.remove();
     const head = h("p", "note-head", "Размислува…"), aloud = h("div", "aloud");
     const work = h("details", "work", h("summary", "", "Белешки на моделот"), h("pre", ""));
@@ -140,6 +146,10 @@ export const mountTalk: Mount = (el, app) => {
       add(outcome("soft", why + " Размислува пак."));
       think();
     }, 60);
+  // The loop's own cycle number, so the chat and the VLA card count the same way (a rejected plan is a cycle too).
+  let cycleN = 0;
+  app.on("command", () => (cycleN = 0));
+  app.on("cycle", ({ n }) => (cycleN = n));
   app.on("cycle", think);
   app.on("verdict", (v) => {
     if (!v.ok) again(v.violations[0]?.rule === "V01" ? "Одговорот не беше јасен." : `Проверката не го дозволи планот: ${v.violations[0]?.message_mk ?? ""}`);
@@ -184,7 +194,7 @@ export const mountTalk: Mount = (el, app) => {
     t.cards++;
     let card: HTMLElement, summary: HTMLElement | null = null;
     if (goal) {
-      summary = h("summary", "", h("b", "", `${l.mode === "vla" ? "Поглед" : "Круг"} ${t.cards}`), h("span", "", doc.say));
+      summary = h("summary", "", h("b", "", `Циклус ${cycleN || t.cards}`), h("span", "", doc.say));
       const d = h("details", "card cycle", summary, ...body);
       d.open = true;
       card = d;
@@ -228,7 +238,7 @@ export const mountTalk: Mount = (el, app) => {
   /** The picture the model is looking at. It waits on the page and moves into the card of the step chosen from it. */
   let frame: HTMLElement | null = null;
   app.onUi("frame", (image) => {
-    if (!turn) return;
+    if (TRACE_ELSEWHERE || !turn) return;
     frame?.remove();
     const img = h("img", "");
     img.src = `data:${image.mime};base64,${image.data_b64}`;
@@ -369,11 +379,6 @@ export const mountTalk: Mount = (el, app) => {
     history.push(text);
     app.do.send(text, "text");
   };
-  /** "1 · По ред" and "Предизвик · Скрипта или модел": what comes before the dot is a line of its own. */
-  const heading = (title: string) => {
-    const [lead, rest] = title.split(" · ");
-    return rest ? h("h3", "", h("small", "", /^\d+$/.test(lead!) ? "Мисија " + lead : lead!), rest) : h("h3", "", title);
-  };
   function blank() {
     turn = null;
     clearInterval(countdown);
@@ -381,7 +386,8 @@ export const mountTalk: Mount = (el, app) => {
     page.classList.remove("started");
     page.classList.toggle("free", !m);
     page.replaceChildren(
-      h("div", "intro", ...(m ? [heading(m.title_mk), h("p", "", m.lesson_mk)] : [h("h3", "", "Што да направам?"), h("p", "", "Напиши или кажи на македонски. Прво ќе го видиш планот, па ти одлучуваш дали да се изврши.")])),
+      // The title greets the visitor and leaves with the first goal (talk.css hides .intro once the page has started).
+      h("div", "intro", h("h3", "", "Примена на VLA рамка во образованието"), ...(m ? [h("p", "", m.lesson_mk)] : [])),
       h("div", "tries", h("span", "", "Пробај:"), ...suggestions().map((s) => button("try", s, () => ask(s)))),
     );
   }
@@ -440,6 +446,8 @@ export const mountTalk: Mount = (el, app) => {
   });
   const mic = h("button", "mic", icon(I.mic));
   mic.type = "button";
+  modes.hidden = !SHOW_MODES;
+  if (!SHOW_MODES) mic.style.marginLeft = "auto";
   const send = button("btn go send", "Прати", () => submit(), icon(I.send));
   const unlock = h("div", "unlock", h("p", "", "Роботот е запрен. Провери ја сцената пред да продолжиш."), button("btn go wide", "Потврди и продолжи", () => app.do.resetStop()));
   const bar = h("div", "box", box, h("div", "box-row", modes, mic, send));
@@ -567,7 +575,7 @@ export const mountTalk: Mount = (el, app) => {
     sound.setAttribute("aria-pressed", String(ui.sound));
     for (const [m, b] of mode) {
       b.setAttribute("aria-checked", String(ui.mode === m));
-      b.hidden = m !== "command" && !app.pack.autonomy[m].enabled;
+      b.hidden = m === "command" || !app.pack.autonomy[m].enabled;
     }
     box.placeholder = ui.phase === "asking" ? "Одговори му на роботот…" : ui.mode === "goal" ? "Кажи што сакаш да се постигне…" : ui.mode === "vla" ? "Роботот знае само што гледа…" : "Напиши или кажи…";
     mic.setAttribute("aria-label", "Зборувај");

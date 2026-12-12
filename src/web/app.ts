@@ -65,6 +65,10 @@ export async function createApp(
   let layout = -1;
   let events: Event[] = [];
   const pacer = createPacer();
+  /** Demo tempo in the looping modes: the robot waits, so a person can follow each stage of the VLA card.
+   * check_ms: a landed plan stays still this long before it moves. rest_ms: after a plan, the next look waits this long. */
+  const TEMPO = { check_ms: 1600, rest_ms: 1400 };
+  let restUntil = 0;
 
   const viewport = makeViewport({
     pick: (id) => app.do.select(id),
@@ -99,7 +103,7 @@ export async function createApp(
       mode: ui.mode, recorded: !!ui.recorded, instant,
     };
     // In the looping modes nobody clicks, so the robot waits for its plan to finish landing.
-    if (ui.mode !== "command") pacer.holdUntil(l.started_at + l.duration_ms + 250);
+    if (ui.mode !== "command") pacer.holdUntil(Math.max(l.started_at + l.duration_ms + 250, l.started_at + TEMPO.check_ms));
     viewport.floor.land(l);
     fireUi("land", l);
     viewport.invalidate();
@@ -122,7 +126,7 @@ export async function createApp(
   };
 
   const react: { [K in EventType]?: (d: EventMap[K]) => void } = {
-    command: () => { doc = null; verdict = null; viewport.floor.clear(); viewport.robot.light("thinking"); set({ phase: "planning" }); },
+    command: () => { restUntil = 0; doc = null; verdict = null; viewport.floor.clear(); viewport.robot.light("thinking"); set({ phase: "planning" }); },
     plan: (d) => { doc = d; },
     verdict: (v) => { verdict = v; if (v.ok && doc?.kind === "plan") land(); },
     ask: () => set({ phase: "asking" }),
@@ -152,7 +156,7 @@ export async function createApp(
       }
       if (status === "rejected") { viewport.robot.light("off"); land(); }
       else viewport.floor.settle();
-      if (ui.mode !== "command") return set({ phase: "planning" });
+      if (ui.mode !== "command") { restUntil = performance.now() + TEMPO.rest_ms; return set({ phase: "planning" }); }
       set({ phase: status === "rejected" ? "rejected" : "done" });
       if (status !== "rejected") { if (status === "completed") viewport.robot.light("off"); finish(); }
     },
@@ -191,6 +195,8 @@ export async function createApp(
       gate: pacer.gate,
       ...(mission?.setup ? { setup: mission.setup } : {}),
       ...(pack.camera ? { renderImage: async () => {
+        // the tempo's rest; simulator time stands still meanwhile, so no sensor-age rule notices
+        await new Promise((r) => setTimeout(r, Math.max(0, restUntil - performance.now())));
         const image = await viewport.robotEye(pack.camera!.width, pack.camera!.height);
         fireUi("frame", image);
         return image;

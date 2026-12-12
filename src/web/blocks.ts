@@ -120,7 +120,7 @@ function condition(c: Cond, pack: Pack): Node {
   return h("span", "cond", h("span", "", spec?.title_mk ?? c.sensor), h("b", "", CMP[c.cmp]), chip(v));
 }
 
-function kindOf(action: string, pack: Pack): "move" | "grip" | "other" | "unknown" {
+export function kindOf(action: string, pack: Pack): "move" | "grip" | "other" | "unknown" {
   const cap = pack.capabilities[action];
   if (!cap) return "unknown";
   if (cap.motion.kind !== "none") return "move";
