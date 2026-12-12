@@ -17,14 +17,14 @@
 :is(.paper-squared, .paper-squared .talk) > .thread > .page { background: linear-gradient(var(--rule) 1px, transparent 1px) 0 -1px / var(--q) var(--q), linear-gradient(90deg, var(--rule) 1px, transparent 1px) -1px 0 / var(--q) var(--q), #fff; }
 
 .intro { padding: var(--q) 0; }
-.intro h3 { font-size: 24px; line-height: 44px; font-weight: 600; letter-spacing: -0.01em; }
+.intro h3 { font-size: 24px; line-height: 30px; padding-bottom: 8px; font-weight: 600; letter-spacing: -0.01em; }
 .intro p { color: #3a4856; text-wrap: pretty; }
 .intro small { display: block; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--ink-blue); letter-spacing: 0; }
 .page.started > .intro small { display: inline; color: inherit; margin-right: 8px; font-size: inherit; }
 .page.started > .intro p { display: none; }
 .page.started > .intro { padding-bottom: 0; }
 .page.started > .intro h3 { font-size: 17px; line-height: 22px; color: var(--ink-2); padding: 0; }
-.page.started > .tries, .page.started.free > .intro { display: none; }
+.page.started > .tries, .page.started > .intro { display: none; }
 .tries { display: grid; gap: var(--q); justify-items: start; margin-bottom: var(--q); }
 .tries > span { font-weight: 500; line-height: 22px; margin-bottom: calc(var(--q) * -1); color: var(--ink-2); }
 .try { padding: 10px 15px; border: 1px solid #b9cde4; border-radius: 4px 16px 16px 16px; background: #fff; color: var(--ink-blue); text-align: left; line-height: 22px; transition: background 120ms, border-color 120ms; }
