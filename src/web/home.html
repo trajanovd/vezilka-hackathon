@@ -3,224 +3,62 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0c0e11" />
-    <meta name="description" content="Везилка VLA ја носи Везилка во секој робот: моделот предлага план, строги правила го проверуваат, и дури тогаш роботот се движи." />
+    <meta name="theme-color" content="#0a0b0d" />
+    <meta name="description" content="Везилка VLA: патот на Везилка до автономните роботи." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a232e'/%3E%3Cpath d='M7 10h5l2 3h4l2-3h5v12H7z' fill='%23f2b134'/%3E%3C/svg%3E" />
+    <link rel="preload" href="/home/robot-1954.jpg" as="image" />
     <title>Везилка VLA</title>
     <script type="module" src="./home.ts"></script>
   </head>
   <body>
-    <a class="skip" href="#sto">Прескокни до содржината</a>
-
-    <nav class="top" aria-label="Главна">
-      <div class="top-left">
-        <a class="pill" href="#sto">Што е</a>
-        <a class="pill" href="#kako">Како работи</a>
-        <a class="pill" href="#povrzi">Поврзи</a>
-      </div>
-      <a class="mark" href="#" aria-label="Везилка VLA, на врвот">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor" opacity=".0"/><path d="M7 10h5l2 3h4l2-3h5v12H7z" fill="#f2b134"/></svg>
-        <span>Везилка VLA</span>
-      </a>
-      <div class="top-right">
-        <a class="pill solid" data-sandbox href="/sandbox/">Пробај го песочникот</a>
-      </div>
-    </nav>
-
     <header class="hero" id="top">
-      <div class="hero-stage">
-        <figure class="panel panel-left" aria-hidden="true">
-          <div class="photo" style="--img: url('/home/skopje-1913.jpg')"></div>
-          <div class="grain"></div>
-          <figcaption class="verse">Везилке, кажи како да се роди<br />проста и строга македонска песна<span>Блаже Конески, „Везилка“</span></figcaption>
+      <div class="pin">
+        <figure class="frame left" aria-hidden="true"><img src="/home/skopje-1913.jpg" alt="" /></figure>
+        <figure class="frame right" aria-hidden="true"><img src="/home/ohrid-1913.jpg" alt="" /></figure>
+        <figure class="frame center" aria-hidden="true">
+          <video autoplay muted loop playsinline preload="auto" poster="/home/robot-1954.jpg">
+            <source src="/home/robot-1954.webm" type="video/webm" />
+            <source src="/home/robot-1954.mp4" type="video/mp4" />
+          </video>
+          <div class="shade"></div>
         </figure>
-        <div class="panel panel-mid">
-          <div class="sky" aria-hidden="true"></div>
-          <div class="grain" aria-hidden="true"></div>
-          <p class="intro" aria-hidden="true">Претставуваме</p>
-          <div class="hero-copy">
-            <p class="kicker">12 декември 2026</p>
-            <h1>
-              <span class="visually-hidden">Везилка VLA</span>
-              <svg class="arc" viewBox="0 0 1000 300" aria-hidden="true">
-                <path id="arc-path" d="M 40 250 Q 500 110 960 250" fill="none" />
-                <text><textPath href="#arc-path" startOffset="50%" text-anchor="middle">Везилка VLA</textPath></text>
-              </svg>
-            </h1>
-            <p class="lede">Везилка VLA ја носи Везилка во секој робот: во училница, на нива, во фабрика.</p>
-            <a class="cta" data-sandbox href="/sandbox/">Пробај го песочникот <span aria-hidden="true">→</span></a>
-            <ol class="toc">
-              <li><a href="#sto"><i>(1)</i><b></b><span>Што е Везилка VLA</span></a></li>
-              <li><a href="#kako"><i>(2)</i><b></b><span>Како работи</span></a></li>
-              <li><a href="#povrzi"><i>(3)</i><b></b><span>Поврзи го својот робот</span></a></li>
-              <li><a href="#sekade"><i>(4)</i><b></b><span>Секој робот, секоја област</span></a></li>
-              <li><a href="#akcija"><i>(5)</i><b></b><span>Види го во акција</span></a></li>
-            </ol>
-          </div>
-          <p class="scroll-cue" aria-hidden="true">Лизгај надолу</p>
+        <div class="grain" aria-hidden="true"></div>
+        <p class="intro"><span>Претставуваме</span></p>
+        <div class="title">
+          <h1><span>Везилка VLA</span></h1>
+          <p class="punch">Патот на Везилка до автономните роботи.</p>
         </div>
-        <figure class="panel panel-right" aria-hidden="true">
-          <div class="photo" style="--img: url('/home/ohrid-1913.jpg')"></div>
-          <img class="robot" src="/home/robot.webp" alt="" />
-          <div class="grain"></div>
-          <figcaption class="verse">…ти што ловиш звук на чудна песна<span>Блаже Конески, „Везилка“</span></figcaption>
-        </figure>
+        <p class="cue" aria-hidden="true">Лизгај надолу</p>
       </div>
     </header>
 
-    <nav class="ticks" aria-hidden="true">
-      <a href="#sto"></a><a href="#kako"></a><a href="#povrzi"></a><a href="#sekade"></a><a href="#akcija"></a>
-    </nav>
-
     <main>
-      <section id="sto" class="prose">
-        <p class="big">Везилка VLA е рамка што им овозможува на моделите на Везилка безбедно да управуваат со роботи. Му кажувате на роботот што да направи на македонски, Везилка предлага план, строги правила го проверуваат секој чекор, и дури тогаш роботот се движи.</p>
-        <p>Рамката не е врзана за еден робот ниту за една намена. Сè што треба да знае за роботот, што умее, што чувствува и каде смее да оди, стои во една датотека. Друг робот или друга област значи нова датотека, а кодот останува ист.</p>
-        <blockquote class="pull"><p>Моделот предлага.<br />Правилата одлучуваат.</p></blockquote>
-        <p>Моделот никогаш не ги допира моторите. Тој пишува план на мал, строг јазик, а проверката на тој план е обичен код што секогаш одлучува исто, па може да се тестира и да се објасни.</p>
-        <p class="note">Денес плановите ги прави <code>qwen4-3</code>, модел што чита текст и гледа слики, преку платформата на Везилка. Говорот го препознава Whisper. Специјализиран модел за роботи (vision-language-action) се приклучува на истото место, а правилата остануваат исти. Засега сè е проверено во симулација.</p>
+      <section class="about" id="za">
+        <p class="lead">Везилка VLA е рамка што им овозможува на моделите на Везилка безбедно да управуваат со роботи. Му кажувате на роботот на македонски што да направи, моделот предлага план, а строги правила го проверуваат секој чекор пред роботот да се помрдне. Роботот се опишува во една датотека, па истата рамка работи за секој робот, во секоја област.</p>
+        <p class="fine">Плановите ги прави <span class="mono">qwen4-3</span>, модел за јазик и слика, преку платформата на Везилка. Проверено во симулација.</p>
       </section>
 
-      <section id="kako" class="wide">
-        <div class="prose">
-          <h2>Како работи</h2>
-          <p class="sub">Од една реченица до безбедно движење, во пет чекори.</p>
-        </div>
-        <ol class="flow">
-          <li>
-            <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="14" y="16" width="92" height="36" rx="18" /><path d="M34 52 l-6 14 l18 -14" /><path class="hl" d="M36 34 h48" /></svg>
-            <span class="n">01</span>
-            <h3>Кажи</h3>
-            <p>Напишете или изговорете наредба на македонски: „Однеси ја црвената коцка во зелената зона.“</p>
-          </li>
-          <li>
-            <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="22" y="10" width="76" height="14" rx="3" /><rect x="22" y="30" width="60" height="14" rx="3" /><rect x="22" y="50" width="70" height="14" rx="3" /><path class="hl" d="M14 17 h4 M14 37 h4 M14 57 h4" /></svg>
-            <span class="n">02</span>
-            <h3>Везилка предлага план</h3>
-            <p>Моделот враќа кратка низа чекори, составена само од дејствата што роботот навистина ги има. Ново дејство не може да измисли.</p>
-          </li>
-          <li>
-            <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="22" y="10" width="76" height="60" rx="4" /><path d="M34 28 h40 M34 42 h30 M34 56 h36" /><path class="hl" d="M80 40 l6 6 l12 -14" /></svg>
-            <span class="n">03</span>
-            <h3>Правилата проверуваат</h3>
-            <p>Пред роботот да мрдне, целиот план се проверува: дозволени вредности, ограда, забранети зони, секоја гранка и секое повторување. Ако нешто не чини, планот се одбива и роботот стои.</p>
-          </li>
-          <li>
-            <svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="38" cy="46" r="16" /><path d="M54 46 h40" stroke-dasharray="4 5" /><path class="stop" d="M96 32 v28" /><path class="hl" d="M38 46 l10 -8" /></svg>
-            <span class="n">04</span>
-            <h3>Роботот се движи, под надзор</h3>
-            <p>Додека се движи, чувар ги следи сензорите на секој чекор. Тој може само да го запре роботот, никогаш да го вози.</p>
-          </li>
-          <li>
-            <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="18" y="14" width="24" height="52" rx="3" /><rect x="48" y="14" width="24" height="52" rx="3" /><rect x="78" y="14" width="24" height="52" rx="3" /><path class="hl" d="M42 40 h6 M72 40 h6" /></svg>
-            <span class="n">05</span>
-            <h3>Сè се запишува</h3>
-            <p>Секоја наредба, план, одлука и движење оди во дневник каде секој запис е врзан за претходниот, па подоцнежна промена веднаш се гледа.</p>
-          </li>
-        </ol>
-      </section>
-
-      <section id="povrzi" class="wide">
-        <div class="prose">
-          <h2>Поврзи го својот робот во 4 чекори</h2>
-          <p class="sub">Нов робот не бара нов код. Бара опис.</p>
-        </div>
-        <ol class="steps">
-          <li>
-            <div class="step-text">
-              <span class="n">1</span>
-              <h3>Опиши го роботот</h3>
-              <p>Една датотека: што умее, во кои граници, кои сензори ги има и кога мора да застане.</p>
-            </div>
-            <pre class="code"><code><span class="k">capabilities:</span>
-  <span class="k">drive:</span>
-    <span class="k">title_mk:</span> <span class="s">"вози напред"</span>
-    <span class="k">params:</span>
-      <span class="k">distance_m:</span> { type: number, unit: m, min: 0.05, max: 2.0 }
-<span class="k">safety:</span>
-  <span class="k">stop_when:</span>
-    - <span class="k">when:</span> { sensor: distance_front_m, cmp: <span class="s">"&lt;"</span>, value: 0.25 }
-      <span class="k">message_mk:</span> <span class="s">"Застанав: има пречка пред мене."</span></code></pre>
-          </li>
-          <li>
-            <div class="step-text">
-              <span class="n">2</span>
-              <h3>Провери го описот</h3>
-              <p>Една команда ги наоѓа грешките во описот пред да стигнат до роботот.</p>
-            </div>
-            <pre class="code"><code><span class="p">$</span> npm run pack:lint packs/moj-robot.yaml
-packs/moj-robot.yaml: <span class="ok">ok</span> (moj-robot 0.1.0, 3 capabilities)</code></pre>
-          </li>
-          <li>
-            <div class="step-text">
-              <span class="n">3</span>
-              <h3>Пробај го во песочникот</h3>
-              <p>Стави го роботот во 3D свет, дај му наредба и види го планот нацртан на подот, со мерки, пред ништо да се помрдне.</p>
-            </div>
-            <a class="code link" data-sandbox href="/sandbox/"><span>Отвори го песочникот</span><span aria-hidden="true">→</span></a>
-          </li>
-          <li>
-            <div class="step-text">
-              <span class="n">4</span>
-              <h3>Поврзи го роботот</h3>
-              <p>Мал агент на роботот разговара со серверот преку WebSocket. Примерот во кодот го покажува целиот разговор, проверен со симулиран робот.</p>
-            </div>
-            <pre class="code"><code><span class="c">сервер → робот</span>  hello · observe · start · stop · ping
-<span class="c">робот → сервер</span>  hello · observation · telemetry</code></pre>
-          </li>
-        </ol>
-      </section>
-
-      <section id="sekade" class="wide">
-        <div class="prose">
-          <h2>Секој робот. Секоја област.</h2>
-          <p class="sub">Рамката не знае ништо за училници. Сè што знае за роботот и за местото е во неговата датотека, па истата рамка може да вози ровер во училница, трактор на нива или количка во магацин.</p>
-        </div>
-        <div class="marquee" data-marquee>
-          <ul>
-            <li><b>Училница</b>„Однеси ја црвената коцка во зелената зона.“</li>
-            <li><b>Нива</b>„Помини го третиот ред домати и запри кај каналот.“</li>
-            <li><b>Магацин</b>„Донеси ја палетата од рампа два.“</li>
-            <li><b>Болница</b>„Однеси ги лековите во соба 14.“</li>
-            <li><b>Соларна централа</b>„Исчисти ги панелите во редот Б.“</li>
-            <li><b>Лозје</b>„Провери ги лозите покрај патот.“</li>
-            <li><b>Музеј</b>„Поведи ги гостите до иконостасот.“</li>
-            <li><b>Фабрика</b>„Затвори го вентилот на вториот резервоар.“</li>
-            <li><b>Дом</b>„Донеси ја чашата од кујната.“</li>
-            <li class="yours"><b>Вашиот робот</b>„…“</li>
-          </ul>
-        </div>
-        <p class="prose small">Примери за наредби. Секоја област добива своја датотека за роботот, а правилата се проверуваат на ист начин.</p>
-      </section>
-
-      <section id="akcija" class="wide">
-        <div class="prose">
-          <h2>Види го во акција</h2>
-          <p class="sub">Робот TurtleBot3 со рака, во 3D училница. Истата рамка, истите правила.</p>
-        </div>
-        <div class="window">
-          <div class="window-bar"><span>песочник · училница</span><button type="button" class="again" hidden>Пушти пак</button></div>
-          <div class="window-body" data-demo data-play="Оди до црвената коцка, фати ја и однеси ја во зелената зона.">
-            <iframe title="Песочникот на Везилка VLA" tabindex="-1" loading="lazy" inert></iframe>
-            <a class="window-link" data-sandbox href="/sandbox/"><span>Отвори го песочникот <span aria-hidden="true">→</span></span></a>
-          </div>
-        </div>
+      <section class="try" id="probaj">
+        <h2>Пробај сам</h2>
+        <button type="button" class="stage" data-open aria-label="Отвори го песочникот на цел екран">
+          <img src="/home/sandbox.jpg" alt="Песочникот: робот во 3D училница, со планот нацртан на подот" loading="lazy" />
+          <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>Отвори на цел екран</span>
+        </button>
       </section>
     </main>
 
     <footer class="foot">
-      <div class="foot-in">
-        <p class="foot-mark">Везилка VLA</p>
-        <dl>
-          <div><dt>Модели</dt><dd><code>qwen4-3</code> за планови и Whisper за говор, преку платформата на Везилка</dd></div>
-          <div><dt>Библиотеки</dt><dd>TypeScript, Vite, three.js, urdf-loader, Express, Ajv, yaml, ws, Vitest</dd></div>
-          <div><dt>Фонтови</dt><dd>IBM Plex Sans, Plex Serif и Plex Mono, Rubik</dd></div>
-          <div><dt>Фотографии</dt><dd>Скопје и Охрид, 1913: Огист Леон, Музеј Албер Кан (CC0). Роботот е рендер од моделот во песочникот. <a href="/home/CREDITS.txt">Извори</a></dd></div>
-          <div><dt>Стихови</dt><dd>Блаже Конески, „Везилка“</dd></div>
-          <div><dt>Код</dt><dd><a href="https://github.com/trajanovd/vezilka-hackathon">github.com/trajanovd/vezilka-hackathon</a></dd></div>
-        </dl>
-        <p class="foot-note">Проверено во симулација.</p>
-      </div>
+      <p>Модели: <span class="mono">qwen4-3</span> и Whisper, преку платформата на Везилка.</p>
+      <p>Видео: Universal Newsreel, 1954, јавен домен (US National Archives, преку Destockd). Фотографии: Огист Леон, Скопје и Охрид, 1913, Музеј Албер Кан, CC0. <a href="/home/CREDITS.txt">Извори</a> · <a href="https://github.com/trajanovd/vezilka-hackathon">Код</a></p>
     </footer>
+
+    <div class="app" hidden>
+      <div class="app-bar">
+        <span class="app-name">Везилка VLA · песочник</span>
+        <a class="app-btn" data-newtab href="/sandbox/" target="_blank" rel="noopener">Нов таб ↗</a>
+        <button type="button" class="app-btn" data-close>Затвори ✕</button>
+      </div>
+      <iframe title="Песочникот на Везилка VLA" allow="microphone; fullscreen; autoplay"></iframe>
+    </div>
   </body>
 </html>
