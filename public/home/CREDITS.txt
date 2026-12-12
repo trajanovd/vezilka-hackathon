@@ -19,8 +19,8 @@ ohrid-1913.jpg
   Released CC0 by the museum; public domain. Cropped and resized.
   https://commons.wikimedia.org/wiki/File:Maison_%C3%A0_trois_%C3%A9tages_de_la_vieille_ville_-_A2106.jpg
 
-sandbox.jpg
-  A screenshot of this project's sandbox.
+sandbox-loop.mp4, sandbox-loop.webm, sandbox.jpg
+  A recording of this project's sandbox replaying a recorded plan, 4x speed.
 
 Fonts
   Rubik, IBM Plex Sans, IBM Plex Mono (the sandbox's fonts): SIL Open Font License 1.1.

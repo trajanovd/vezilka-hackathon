@@ -23,9 +23,8 @@ const introPath = hero.querySelector<SVGTextPathElement>(".intro-t textPath")!;
 const titleG = hero.querySelector<SVGGElement>(".title-g")!;
 const stopA = hero.querySelector<SVGStopElement>("[data-a]")!;
 const stopB = hero.querySelector<SVGStopElement>("[data-b]")!;
-const punch = hero.querySelector<HTMLElement>(".punch")!;
+const punch = hero.querySelector<HTMLElement>(".under")!;
 const cue = hero.querySelector<HTMLButtonElement>(".cue")!;
-const pill = document.querySelector<HTMLElement>(".pill")!;
 
 const END = 0.64;
 const unit = () => 1.095 * innerHeight; // scroll px per unit of l
@@ -55,7 +54,6 @@ function draw(at: number): void {
   stopA.setAttribute("offset", clamp01(p).toFixed(3));
   stopB.setAttribute("offset", clamp01(p + 0.22).toFixed(3));
   punch.style.opacity = out(span(at, 0.4, 0.62)).toFixed(3);
-  pill.classList.toggle("on", at >= 0.48);
 }
 
 if (reduce) {
@@ -85,7 +83,7 @@ function startGlide(): void {
   glide = { from: scrollY, to, start: performance.now() };
 }
 function stopGlide(): void { glide = null; clearTimeout(idleTimer); }
-if (!reduce && !location.hash) idleTimer = window.setTimeout(startGlide, 2400);
+if (!reduce && !location.hash) idleTimer = window.setTimeout(startGlide, 3000);
 for (const type of ["wheel", "touchstart", "keydown", "pointerdown"] as const) addEventListener(type, stopGlide, { passive: true });
 cue.addEventListener("click", (e) => { e.stopPropagation(); startGlide(); });
 cue.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -130,23 +128,28 @@ function tick(now: number): void {
 }
 requestAnimationFrame(tick);
 
-// the bar's links: hand over first, so the jump is not held back by the opening
-for (const a of document.querySelectorAll<HTMLAnchorElement>(".pill a")) {
-  a.addEventListener("click", (e) => {
-    const to = document.querySelector<HTMLElement>(a.hash);
-    if (!to) return;
-    e.preventDefault();
-    l = END;
-    collapse();
-    to.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  });
+// ---------------------------------------------------------------- the cycle: one station works at a time, as in the sandbox's card
+const cycle = document.querySelector<HTMLElement>("[data-cycle]");
+if (cycle && !reduce) {
+  const stations = [...cycle.querySelectorAll<HTMLElement>(".station")];
+  let at = -1;
+  let beat = 0;
+  const step = (): void => {
+    at = (at + 1) % (stations.length + 1); // after the last station, one beat on "повторува до целта"
+    stations.forEach((s, i) => { s.classList.toggle("on", i === at); s.classList.toggle("done", i < at); });
+    cycle.classList.toggle("again", at === stations.length);
+  };
+  new IntersectionObserver(([entry]) => {
+    clearInterval(beat);
+    if (entry!.isIntersecting) { step(); beat = window.setInterval(step, 1500); }
+  }, { threshold: 0.35 }).observe(cycle);
 }
 
 // ---------------------------------------------------------------- the paragraph comes in once
 const reveal = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting) { e.target.classList.add("seen"); reveal.unobserve(e.target); }
 }, { rootMargin: "0px 0px -12% 0px" });
-for (const el of document.querySelectorAll<HTMLElement>(".lead, .fine, .try h2, .stage")) {
+for (const el of document.querySelectorAll<HTMLElement>("[data-reveal]")) {
   el.classList.add("reveal");
   reveal.observe(el);
 }
