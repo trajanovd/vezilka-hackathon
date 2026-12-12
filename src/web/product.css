@@ -1,0 +1,72 @@
+/* The landing page's product section, under the hero: what the framework is on the left, where it works on
+   the right. One screen tall, scoped to .product. Same font as the hero: Rubik (tokens.css, loaded by hero.css). */
+
+/* Tied to the hero: its cream as paper, its near-black as ink, its grain. */
+.product {
+  --paper: #f6f2ea; --ink-w: #1d1b18; --ink-w2: #5e584f;
+  position: relative; min-height: 100dvh; display: flex; overflow: hidden;
+  background: var(--paper); font: 400 17px/1.6 var(--child); color: var(--ink-w);
+}
+.product::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* the dot field is drawn by product.ts */
+.product .dots { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.product-in {
+  --pad: clamp(24px, 4vw, 56px); --top: 96px; /* --top clears the floating bar (nav.css) */
+  position: relative; flex: 1; min-height: 100dvh; max-width: 1680px; margin: 0 auto; padding: var(--top) var(--pad) var(--pad);
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(40px, 6vw, 96px);
+}
+
+/* ------------------------------------------------ left: what it is */
+.product .intro { max-width: 470px; }
+.product .eyebrow { margin: 0; font: 500 15px/1 var(--child); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-w2); }
+.product h2 { margin: 18px 0 0; font-size: clamp(30px, 2.9vw, 44px); font-weight: 600; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+.product .text { margin: 16px 0 0; font-size: clamp(18px, 1.35vw, 20px); line-height: 1.55; color: var(--ink-w); text-wrap: pretty; }
+.product .lead { margin-top: 24px; }
+
+
+.product .cta {
+  display: inline-block; margin-top: 32px; padding: 13px 26px; line-height: 1.3; text-align: center;
+  border-radius: 24px; background: var(--night); color: var(--cream); font-size: 16px; font-weight: 500; text-decoration: none;
+  transition: background 150ms;
+}
+.product .cta:hover { background: #2b2925; }
+.product .nw { white-space: nowrap; }
+
+/* ------------------------------------------------ right: where it works */
+.product .bento {
+  height: min(calc(100dvh - var(--top) - var(--pad)), 880px); display: grid; gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-areas: "a a b" "a a c" "d e e";
+}
+.product .a { grid-area: a; }
+.product .b { grid-area: b; }
+.product .c { grid-area: c; }
+.product .d { grid-area: d; }
+.product .e { grid-area: e; }
+
+.product .tile { position: relative; min-height: 0; margin: 0; overflow: hidden; border-radius: 24px; background: #e6dfd3; }
+.product .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.82) sepia(0.1) contrast(1.03); }
+.product .tile::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / 0.45)); pointer-events: none; }
+.product .tile figcaption { position: absolute; left: 20px; bottom: 16px; z-index: 1; color: #fff; font-size: 17px; font-weight: 500; }
+.product .a figcaption { left: 24px; bottom: 20px; font-size: 22px; }
+
+/* ------------------------------------------------ smaller screens */
+@media (max-width: 1320px) {
+  .product .text { font-size: 16px; }
+}
+/* short screens: tighter, and the section grows rather than cut anything off */
+@media (max-height: 760px) {
+  .product h2 { font-size: clamp(28px, 2.6vw, 36px); }
+  .product .text { margin-top: 14px; }
+  .product .lead { margin-top: 20px; }
+  .product .cta { margin-top: 22px; }
+}
+@media (max-height: 620px) {
+  .product .bento { height: 560px; }
+}
+@media (max-width: 860px) {
+  .product-in { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .product .cta { font-size: 15px; padding: 12px 20px; }
+  .product .bento { height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 180px; grid-template-areas: "a a" "a a" "b c" "d e"; }
+}

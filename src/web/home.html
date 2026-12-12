@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="mk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0b0d" />
+    <meta name="description" content="Везилка VLA: Framework што ги интегрира јазичните модели на Везилка во роботиката." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a232e'/%3E%3Cpath d='M7 10h5l2 3h4l2-3h5v12H7z' fill='%23f2b134'/%3E%3C/svg%3E" />
+    <link rel="preload" href="/home/robot-1954.jpg" as="image" />
+    <title>Везилка VLA</title>
+    <link rel="stylesheet" href="./hero.css" />
+    <link rel="stylesheet" href="./product.css" />
+    <link rel="stylesheet" href="./nav.css" />
+    <script type="module" src="./hero.ts"></script>
+    <script type="module" src="./product.ts"></script>
+  </head>
+  <body>
+    <nav class="nav" aria-label="Главна">
+      <a class="name" href="#top">Везилка VLA</a>
+      <a class="gh" href="https://github.com/trajanovd/vezilka-hackathon" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <a class="go" href="/sandbox/">Испробај<span class="more"> во симулација</span></a>
+    </nav>
+    <header class="hero" id="top">
+      <div class="scene">
+        <div class="panel left" aria-hidden="true"><img src="/home/skopje-1913.jpg" alt="" /></div>
+        <div class="panel right" aria-hidden="true"><img src="/home/ohrid-1913.jpg" alt="" /></div>
+        <div class="window" aria-hidden="true">
+          <video autoplay muted loop playsinline preload="auto" poster="/home/robot-1954.jpg">
+            <source src="/home/robot-1954.webm" type="video/webm" />
+            <source src="/home/robot-1954.mp4" type="video/mp4" />
+          </video>
+          <div class="ground"></div>
+        </div>
+        <div class="grain" aria-hidden="true"></div>
+        <svg class="words" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <path id="arc-intro" d="M 300 500 A 5200 5200 0 0 1 1300 500" />
+            <path id="arc-title" d="M 160 492 A 5200 5200 0 0 1 1440 492" />
+            <clipPath id="above"><rect x="0" y="0" width="1600" height="528" /></clipPath>
+            <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+              <stop data-a offset="0" stop-color="#fff" />
+              <stop data-b offset="0" stop-color="#fff" stop-opacity="0" />
+            </linearGradient>
+            <mask id="sweep-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900"><rect x="140" y="300" width="1320" height="240" fill="url(#sweep)" /></mask>
+          </defs>
+          <g clip-path="url(#above)">
+            <g class="intro-g"><text class="intro-t"><textPath href="#arc-intro" startOffset="50%" text-anchor="middle">Претставуваме</textPath></text></g>
+            <g class="title-g" mask="url(#sweep-mask)"><text class="title-t"><textPath href="#arc-title" startOffset="50%" text-anchor="middle">Везилка VLA</textPath></text></g>
+          </g>
+        </svg>
+        <h1 class="visually-hidden">Везилка VLA</h1>
+        <div class="under">
+          <p class="punch">Патот на <span class="red">Везилка</span> до автономни роботи.</p>
+        </div>
+        <button type="button" class="cue" aria-label="Лизгај надолу"></button>
+      </div>
+    </header>
+
+    <main>
+    <section class="product" id="framework" aria-labelledby="product-title">
+      <canvas class="dots" aria-hidden="true"></canvas>
+      <div class="product-in">
+        <div class="intro">
+          <p class="eyebrow">Како работи</p>
+          <h2 id="product-title">Framework што ги интегрира јазичните модели на Везилка во роботиката.</h2>
+          <p class="text lead">Везилка VLA е систем кој овозможува автономна работа на роботи користејќи ги моделите и инфраструктурата на вештачка интелигенција на Везилка.</p>
+          <p class="text">VLA (Vision-Language-Action) е систем што гледа преку камера, разбира наредба на јазик и ја претвора во дејство на роботот.</p>
+          <p class="text">Ние ги користиме македонските јазични модели на Везилка како мозок на тој систем, воведувајќи ја Македонија во светот на роботиката, со решенија за локални проблеми.</p>
+          <a class="cta" href="/sandbox/">Пробај го <span class="nw">Framework-от</span> во сендбоксот</a>
+        </div>
+
+        <div class="bento" role="list" aria-label="Примена">
+          <figure class="tile a" role="listitem">
+            <video src="/landing/education.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+            <figcaption>Образование</figcaption>
+          </figure>
+          <figure class="tile b" role="listitem">
+            <video src="/landing/industry.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+            <figcaption>Индустрија</figcaption>
+          </figure>
+          <figure class="tile c" role="listitem">
+            <video src="/landing/farm.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+            <figcaption>Земјоделство</figcaption>
+          </figure>
+          <figure class="tile d" role="listitem">
+            <video src="/landing/health.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+            <figcaption>Здравство</figcaption>
+          </figure>
+          <figure class="tile e" role="listitem">
+            <video src="/landing/logistics.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+            <figcaption>Логистика</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+    </main>
+  </body>
+</html>
