@@ -733,7 +733,7 @@ export function createViewport(
     } else if (v === "top") fly(fit(room(0), -90, 0, FLAT_FOV, 1.12), true);
     else if (v === "follow") {
       const p = shown?.pose ?? world.start, now = shot();
-      fly({ x: p.x, y: p.y, z: 0.12, az: now.pol < 20 ? h.az : now.az, pol: 56, h: 1.5, fov: FOV }, false, 600);
+      fly({ x: p.x, y: p.y, z: 0.12, az: now.pol < 20 ? h.az : now.az, pol: 58, h: 3.4, fov: FOV }, false, 600);
     } else if (v === "fit") {
       const o = selected === "robot" ? robot!.object : selected ? bodies.get(selected) : null, now = shot();
       const box = o ? new Box3().setFromObject(o).expandByScalar(0.35) : room(1.1);
