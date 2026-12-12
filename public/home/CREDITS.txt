@@ -1,0 +1,24 @@
+Images on the landing page (src/web/home.html)
+
+skopje-1913.jpg
+  "Deux paysannes de Sredna Gora filant sur le trottoir", Skopje, May 1913, autochrome A 1849.
+  Auguste Léon (1857-1942) for the Archives de la Planète. Musée départemental Albert-Kahn.
+  Released CC0 by the museum; public domain. Cropped and resized.
+  https://commons.wikimedia.org/wiki/File:Deux_paysannes_de_Sredna_Gora_filant_sur_le_trottoir_-_A1849.jpg
+
+ohrid-1913.jpg
+  "Maison à trois étages de la vieille ville", Ohrid, 1913, autochrome A 2106.
+  Auguste Léon (1857-1942) for the Archives de la Planète. Musée départemental Albert-Kahn.
+  Released CC0 by the museum; public domain. Cropped and resized.
+  https://commons.wikimedia.org/wiki/File:Maison_%C3%A0_trois_%C3%A9tages_de_la_vieille_ville_-_A2106.jpg
+
+robot.webp
+  TurtleBot3 Waffle Pi with OpenMANIPULATOR-X, rendered by the team from the model in public/robot-model.
+  Model: ROBOTIS turtlebot3_manipulation_description, Apache License 2.0, Copyright ROBOTIS CO., LTD.
+  (see public/LICENSES.txt).
+
+Fonts
+  IBM Plex Serif (added for the landing page), IBM Plex Sans, IBM Plex Mono: SIL Open Font License 1.1.
+
+Verses
+  Blaže Koneski, "Vezilka" (Везилка). Two short lines quoted with attribution.

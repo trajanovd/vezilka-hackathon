@@ -20,12 +20,37 @@ const data: Plugin = {
   },
 };
 
+/**
+ * The built site has two pages: the landing page (home.html) at / and the sandbox (index.html) at /sandbox/.
+ * The source files keep their names, so in development the sandbox stays at / and the landing page is /home.html.
+ */
+const pages: Plugin = {
+  name: "pages",
+  apply: "build",
+  enforce: "post",
+  generateBundle: { order: "post", handler(_, bundle) {
+    const move = (from: string, to: string) => {
+      const page = bundle[from];
+      if (page?.type !== "asset") throw new Error(`pages: ${from} was not built`);
+      delete bundle[from];
+      this.emitFile({ type: "asset", fileName: to, source: page.source });
+    };
+    move("index.html", "sandbox/index.html");
+    move("home.html", "index.html");
+  } },
+};
+
 export default defineConfig({
   // Vitest reads this file too, and its tests live all over the repository.
   root: process.env.VITEST ? import.meta.dirname : join(import.meta.dirname, "src/web"),
   cacheDir: join(import.meta.dirname, "node_modules/.vite"),
   publicDir: join(import.meta.dirname, "public"),
-  plugins: [data],
-  build: { outDir: join(import.meta.dirname, "dist"), emptyOutDir: true, target: "es2023" },
+  plugins: [data, pages],
+  build: {
+    outDir: join(import.meta.dirname, "dist"),
+    emptyOutDir: true,
+    target: "es2023",
+    rolldownOptions: { input: { index: join(import.meta.dirname, "src/web/index.html"), home: join(import.meta.dirname, "src/web/home.html") } },
+  },
   server: { port: Number(process.env.WEB_PORT ?? 5173), strictPort: true, host: "127.0.0.1", proxy: { "/api": "http://127.0.0.1:8080" } },
 });
