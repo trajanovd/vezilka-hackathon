@@ -1,0 +1,54 @@
+/* The landing page's opening (the hero from PR #2): a pinned stage that opens as the page scrolls.
+   1913 photographs of Skopje and Ohrid on the sides, a 1954 film of a toy robot in the window between them.
+   Fonts and colours from the sandbox (tokens.css). */
+@import "./tokens.css";
+
+:root { --night: #0a0b0d; --cream: #f3eee5; --red: #e2463d; }
+html, body { height: auto; }
+body { font: 400 18px/1.6 var(--child); color: var(--ink); background: var(--night); }
+
+/* A pinned stage. hero.ts drives it: the entrance runs on time, everything after follows the scroll.
+   --l1 --l2: the inner edges of the side photos, in % of the width; the middle is a window between them. */
+.hero { position: relative; height: 190vh; background: var(--night); color: var(--cream); --l1: 27; --l2: 69; --tilt: 0; }
+.hero.collapsed { height: 120vh; }
+.hero .scene { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); }
+.hero .panel { position: absolute; top: 0; bottom: 0; overflow: hidden; opacity: 0; transition: opacity 0.9s var(--ease-out) 0.55s; }
+.hero .panel img { position: absolute; top: -2%; height: 104%; width: 34vw; max-width: none; object-fit: cover; filter: saturate(0.55) sepia(0.14) contrast(1.06) brightness(0.74); }
+.hero .left { left: 0; width: calc(var(--l1) * 1% - 3px); transform-origin: 0% 100%; transform: rotate(calc(var(--tilt) * -1.6deg)) translateX(calc(var(--tilt) * -0.6vw)); }
+.hero .left img { right: 0; object-position: 34% 50%; }
+.hero .right { left: calc(var(--l2) * 1% + 3px); right: 0; transform-origin: 100% 100%; transform: rotate(calc(var(--tilt) * 1.6deg)) translateX(calc(var(--tilt) * 0.6vw)); }
+.hero .right img { left: 0; object-position: 50% 60%; }
+.hero .window { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s var(--ease-out) 0.55s; clip-path: inset(0 calc(100% - var(--l2) * 1%) 0 calc(var(--l1) * 1%)); }
+.hero .window video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 46% 12%; filter: contrast(1.35) brightness(0.6); }
+/* the dark ground the words rise from, like a horizon */
+.hero .ground { position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.45) 0%, rgb(0 0 0 / 0) 22%, rgb(0 0 0 / 0.05) 46%, rgb(6 6 8 / 0.52) 64%, rgb(6 6 8 / 0.82) 100%); }
+.hero .grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.15; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: grain 0.9s steps(3) infinite; }
+@keyframes grain { 33% { transform: translate(-6px, 4px); } 66% { transform: translate(5px, -5px); } }
+
+.hero .words { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.hero .intro-t { font: 400 64px var(--child); fill: var(--cream); letter-spacing: 0.5px; }
+.hero .title-t { font: 600 132px var(--child); fill: var(--cream); letter-spacing: -3px; }
+/* the entrance: the word rises out from behind the line, 1.5 times its height */
+.hero .intro-g { transform: translateY(104px); transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1) 1.3s; }
+.hero.entered .intro-g { transform: none; }
+.hero .under { position: absolute; left: 0; right: 0; top: 60.5%; padding: 0 20px; text-align: center; opacity: 0; }
+.hero .punch { margin: 0 auto; max-width: 24em; font: 500 clamp(24px, 2.5vw, 38px)/1.25 var(--child); letter-spacing: -0.01em; color: rgb(243 238 229 / 0.95); text-wrap: balance; }
+.hero .punch .red { color: var(--red); }
+/* the scroll cue: once the opening has played (.collapsed), a mouse whose wheel keeps rolling down */
+.hero .cue { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; width: 48px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0; visibility: hidden; }
+.hero .cue::before { content: ""; position: absolute; left: 50%; top: 10px; width: 26px; height: 40px; margin-left: -13px; box-sizing: border-box; border: 2px solid rgb(243 238 229 / 0.75); border-radius: 13px; }
+.hero .cue::after { content: ""; position: absolute; left: 50%; top: 18px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: var(--cream); animation: cue-run 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.hero.collapsed .cue { visibility: visible; opacity: var(--cue, 1); animation: cue-in 0.9s var(--ease-out) 0.5s backwards; }
+@keyframes cue-in { from { opacity: 0; translate: -50% -10px; } }
+@keyframes cue-run { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 75% { transform: translateY(12px); opacity: 0; } 100% { transform: translateY(12px); opacity: 0; } }
+.hero.entered .panel, .hero.entered .window { opacity: 1; }
+
+@media (max-width: 760px) {
+  .hero .panel img { width: 60vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero, .hero.collapsed { height: 100vh; height: 100svh; }
+  .hero .panel, .hero .window, .hero .intro-g { transition: none !important; }
+  .hero.collapsed .cue, .hero .cue::after { animation: none; }
+  .hero .grain { animation: none; }
+}

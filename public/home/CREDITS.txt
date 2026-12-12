@@ -1,0 +1,23 @@
+Media in the landing page's opening (src/web/home.html, the hero from PR #2)
+
+robot-1954.mp4, robot-1954.webm, robot-1954.jpg
+  Universal Newsreel, Volume 27, Release 551 (11 March 1954), shot 54: a mechanical toy robot at the Toy Fair.
+  Universal donated its newsreels to the US National Archives without restriction: public domain.
+  https://catalog.archives.gov/id/234273761 · https://archive.org/details/un-un-v27-551
+  Clip via Destockd: https://www.destockd.com/#/shot/Universal%20Newsreel%20Volume%2027%2C%20Release%20551/shot_054
+  Cropped, slowed to 0.8x, re-encoded.
+
+skopje-1913.jpg
+  "Deux paysannes de Sredna Gora filant sur le trottoir", Skopje, May 1913, autochrome A 1849.
+  Auguste Léon (1857-1942) for the Archives de la Planète, Musée départemental Albert-Kahn.
+  Released CC0 by the museum; public domain. Cropped and resized.
+  https://commons.wikimedia.org/wiki/File:Deux_paysannes_de_Sredna_Gora_filant_sur_le_trottoir_-_A1849.jpg
+
+ohrid-1913.jpg
+  "Maison à trois étages de la vieille ville", Ohrid, 1913, autochrome A 2106.
+  Auguste Léon (1857-1942) for the Archives de la Planète, Musée départemental Albert-Kahn.
+  Released CC0 by the museum; public domain. Cropped and resized.
+  https://commons.wikimedia.org/wiki/File:Maison_%C3%A0_trois_%C3%A9tages_de_la_vieille_ville_-_A2106.jpg
+
+Fonts
+  Rubik, IBM Plex Sans, IBM Plex Mono (the sandbox's fonts): SIL Open Font License 1.1.
