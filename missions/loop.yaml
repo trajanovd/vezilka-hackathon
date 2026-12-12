@@ -1,0 +1,24 @@
+mission: 1
+id: loop
+world: classroom
+title_mk: "3 · Повтори"
+teaches: loop
+lesson_mk: "Циклусот кажува една работа еднаш, наместо десет пати. И секогаш има граница."
+setup:
+  pose: { x: 1.7, y: 0.6, heading_deg: 0 }
+  entities:
+    red_cube: { x: 2.02, y: 0.6 }
+    green_zone: { x: 3.68, y: 0.6 }
+suggest:
+  - "Фати ја црвената коцка. Потоа вози напред по 20 сантиметри додека не дојдеш на 40 сантиметри од ѕидот, па пушти ја."
+  - "Направи квадрат со страна половина метар."
+look:
+  - "Сврти се лево додека не ја видиш зелената зона."
+expect:
+  final: { entity_in_zone: { entity: red_cube, zone: green_zone }, holding: false }
+recorded:
+  - text: "Фати ја црвената коцка. Потоа вози напред по 20 сантиметри додека не дојдеш на 40 сантиметри од ѕидот, па пушти ја."
+    source: model
+    model: qwen4-3
+    date: 2026-12-12
+    answer: {"v":1,"kind":"plan","say":"Ќе ја фатам црвената коцка, па ќе возам напред по 20 см додека не бидам на 40 см од ѕидот, и ќе ја пуштам.","steps":[{"op":"do","action":"grip","args":{}},{"op":"repeat","times":10,"until":{"sensor":"distance_front_m","cmp":"<=","value":0.4},"body":[{"op":"do","action":"drive","args":{"distance_m":0.2}}]},{"op":"do","action":"release","args":{}}]}

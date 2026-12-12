@@ -1,0 +1,37 @@
+mission: 1
+id: order
+world: classroom
+title_mk: "1 · По ред"
+teaches: sequence
+lesson_mk: "Програма се чекори по ред. Што ако „фати“ дојде прво?"
+setup:
+  pose: { x: 0.5, y: 0.5, heading_deg: 0 }
+  obstacles:
+    desk_1: { x: 2.95, y: 1.5 }
+    chair_1: { x: 3.5, y: 2.1 }
+  entities:
+    blue_cube: { x: 1.9, y: 1.75 }       # on open floor: the desk and the chair wall in its usual spot
+suggest:
+  - "Оди до црвената коцка, фати ја и однеси ја во зелената зона."
+  - "Фати ја коцката, па оди до неа."
+  - "Земи ја коцката."
+  - "Вози 50 метри напред."
+look:
+  - "Најди ја црвената коцка и фати ја."
+expect:
+  final: { entity_in_zone: { entity: red_cube, zone: green_zone }, holding: false }
+recorded:
+  - text: "Оди до црвената коцка, фати ја и однеси ја во зелената зона."
+    source: model
+    model: qwen4-3
+    date: 2026-12-12
+    answer: {"v":1,"kind":"plan","say":"Ќе одам до црвената коцка, ќе ја фатам и ќе ја однесам во зелената зона.","steps":[{"op":"do","action":"go_to","args":{"target":"red_cube"}},{"op":"do","action":"grip","args":{}},{"op":"do","action":"go_to","args":{"target":"green_zone"}},{"op":"do","action":"release","args":{}}]}
+  - text: "Фати ја коцката, па оди до неа."
+    source: team
+    answer:
+      v: 1
+      kind: plan
+      say: "Ја фаќам коцката, па одам до неа."
+      steps:
+        - { op: do, action: grip, args: {} }
+        - { op: do, action: go_to, args: { target: red_cube } }

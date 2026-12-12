@@ -1,0 +1,15 @@
+import { renderBlocks, renderCapability, ghostBlocks } from "../blocks.ts";
+import { landing, loadPack, loadWorld, PLANS } from "./fixture.ts";
+import { schedule } from "../landing.ts";
+const pack = await loadPack(), world = await loadWorld();
+const cell = (el: HTMLElement) => { const c = document.createElement("div"); c.className = "cell"; c.append(el); document.body.append(c); };
+const show = (k: keyof typeof PLANS, f: (v: ReturnType<typeof renderBlocks>) => void = () => {}, mode: "command" | "goal" = "command") => { const v = renderBlocks(PLANS[k], pack, world.entities, mode); cell(v.el); f(v); };
+show("sequence", (v) => { v.set("steps/0", "done"); v.set("steps/1", "running"); });
+show("condition", (v) => { v.set("steps/0", "running"); v.set("steps/0/then", "running"); v.set("steps/0/then/0", "done"); v.set("steps/0/then/1", "running"); v.set("steps/0/else", "skipped"); });
+show("loop", (v) => v.pass("steps/0", 3, 10));
+show("sequence", (v) => { v.set("steps/0", "stopped", "Застанав: има пречка на помалку од 25 cm пред мене."); }, "goal");
+show("outside", (v) => { const s = schedule(PLANS.outside); v.land({ ...landing("outside", world, s.steps, s.duration_ms), instant: !location.search.includes("land") }); });
+show("square");
+show("condition", (v) => { v.set("steps/0/then", "skipped"); v.set("steps/0/else", "running"); });
+cell(ghostBlocks());
+for (const a of Object.keys(pack.capabilities)) cell(renderCapability(a, pack));

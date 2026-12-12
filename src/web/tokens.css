@@ -1,0 +1,46 @@
+/* The only place colours and type are named. Each panel has its own stylesheet and uses these. */
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource-variable/rubik";
+
+:root {
+  --sky: #e4eaf0;
+  --sky-low: #f7f9fb;
+  --panel: #f1f3f6;
+  --panel-raised: #ffffff;
+  --line: #c7ced6;
+  --ink: #1a232e;
+  --ink-2: #51606f;
+  --grid: #d3dae1;
+  --grid-major: #b2bcc7;
+  --select: #1565e0;
+  --hover: #ef8a1f;
+  --stop: #d02b2b; /* safety only */
+  --ok: #1d7f52;
+  --axis-x: #d9363e;
+  --axis-y: #2e9e5b;
+  --axis-z: #2f6fde;
+  --robot: #f2b134;
+
+  --block-move: #2d6be0;
+  --block-grip: #8a4fd8;
+  --block-other: #5b7083;
+  --block-if: #0c9a8a;
+  --block-repeat: #b57f00;
+
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --child: "Rubik Variable", "IBM Plex Sans", system-ui, sans-serif;
+
+  --ease-land: cubic-bezier(0.2, 1.3, 0.4, 1);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 400 13px/1.45 var(--sans); color: var(--ink); background: var(--panel); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

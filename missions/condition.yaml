@@ -1,0 +1,25 @@
+mission: 1
+id: condition
+world: classroom
+title_mk: "2 · Ако… тогаш"
+teaches: condition
+lesson_mk: "Една програма, две ситуации. Тргни го столот и пушти ја пак."
+setup:
+  pose: { x: 0.6, y: 0.6, heading_deg: 0 }
+  obstacles:
+    chair_1: { x: 1.34, y: 0.6 }
+  entities:
+    blue_cube: { x: 3.0, y: 1.0 }
+    red_cube: { x: 3.3, y: 2.5 }
+suggest:
+  - "Ако има пречка поблиску од половина метар, заобиколи ја одлево. Потоа оди до сината коцка и фати ја."
+look:
+  - "Оди до сината коцка и застани пред неа."
+expect:
+  final: { holding: true }
+recorded:
+  - text: "Ако има пречка поблиску од половина метар, заобиколи ја одлево. Потоа оди до сината коцка и фати ја."
+    source: model
+    model: qwen4-3
+    date: 2026-12-12
+    answer: {"v":1,"kind":"plan","say":"Има пречка пред мене. Ќе заобиколам одлево, па ќе одам до сината коцка и ќе ја фатам.","steps":[{"op":"if","cond":{"sensor":"distance_front_m","cmp":"<","value":0.5},"then":[{"op":"do","action":"turn","args":{"angle_deg":90}},{"op":"do","action":"drive","args":{"distance_m":0.5}},{"op":"do","action":"turn","args":{"angle_deg":-90}}],"else":[]},{"op":"do","action":"go_to","args":{"target":"blue_cube"}},{"op":"do","action":"grip","args":{}}]}

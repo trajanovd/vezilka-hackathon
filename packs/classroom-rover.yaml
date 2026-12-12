@@ -1,0 +1,268 @@
+pack: 1
+id: classroom-rover
+version: 0.1.0
+title_mk: "Училишен ровер"
+
+robot:
+  description: >
+    A small two-wheeled classroom robot with an arm and a gripper, one forward
+    distance sensor and one forward camera. It drives on a flat floor inside
+    a marked area and can carry one small object at a time.
+  radius_m: 0.22
+
+capabilities:
+  drive:
+    title_mk: "вози напред"
+    description: "Drive straight forward along the current heading."
+    block_mk: "вози напред {distance_m} m"
+    params:
+      distance_m: { type: number, unit: m, min: 0.05, max: 2.0 }
+    motion: { kind: translate, by: distance_m, direction: forward }
+    timeout_s: 12
+  back:
+    title_mk: "вози назад"
+    description: "Drive straight backward. There is no rear sensor, so the range is short."
+    block_mk: "вози назад {distance_m} m"
+    params:
+      distance_m: { type: number, unit: m, min: 0.05, max: 0.5 }
+    motion: { kind: translate, by: distance_m, direction: backward }
+    timeout_s: 6
+  turn:
+    title_mk: "сврти"
+    description: "Turn on the spot. Positive is left (counter-clockwise), negative is right."
+    block_mk: "сврти {angle_deg}°"
+    params:
+      angle_deg: { type: number, unit: deg, min: -180, max: 180 }
+    motion: { kind: rotate, by: angle_deg }
+    timeout_s: 6
+  go_to:
+    title_mk: "оди до"
+    description: "Drive in a straight line to a visible object or zone and stop within gripper reach."
+    block_mk: "оди до {target}"
+    params:
+      target: { type: entity, kinds: [object, zone] }
+    motion: { kind: goto, target: target, max_distance_m: 4.5 }
+    timeout_s: 25
+  grip:
+    title_mk: "фати"
+    description: "Close the gripper on the object directly in front."
+    block_mk: "фати"
+    params: {}
+    motion: { kind: none }
+    timeout_s: 4
+    requires:
+      - { sensor: holding, cmp: "==", value: false, message_mk: "Веќе држам предмет. Прво треба да го пуштам." }
+      - { sensor: object_in_reach, cmp: "==", value: true, message_mk: "Нема предмет на дофат пред мене." }
+    effects: { holding: true }
+  release:
+    title_mk: "пушти"
+    description: "Open the gripper and put down the held object."
+    block_mk: "пушти"
+    params: {}
+    motion: { kind: none }
+    timeout_s: 4
+    requires:
+      - { sensor: holding, cmp: "==", value: true, message_mk: "Не држам ништо, па нема што да пуштам." }
+    effects: { holding: false }
+  wait:
+    title_mk: "чекај"
+    description: "Stand still."
+    block_mk: "чекај {seconds} s"
+    params:
+      seconds: { type: number, unit: s, min: 0.5, max: 10 }
+    motion: { kind: none }
+    timeout_s: 11
+  say:
+    title_mk: "кажи"
+    description: "Say a short sentence in Macedonian."
+    block_mk: "кажи „{text}“"
+    params:
+      text: { type: string, max_length: 120 }
+    motion: { kind: none }
+    timeout_s: 10
+
+sensors:
+  distance_front_m:
+    title_mk: "растојание напред"
+    description: "Free distance straight ahead over the robot's full width."
+    type: number
+    unit: m
+    min: 0.16
+    max: 8.0
+  holding:
+    title_mk: "држи предмет"
+    description: "True while the gripper holds an object."
+    type: boolean
+    latched: true
+  object_in_reach:
+    title_mk: "предмет на дофат"
+    description: "True when a grippable object is directly in front, within reach."
+    type: boolean
+  bumper:
+    title_mk: "браник"
+    description: "True while the front bumper is pressed."
+    type: boolean
+  battery_pct:
+    title_mk: "батерија"
+    description: "Battery charge."
+    type: number
+    unit: "%"
+    min: 0
+    max: 100
+
+pose: true
+camera: { width: 384, height: 288, hfov_deg: 62.2, height_m: 0.1 }
+
+safety:
+  geofence: { x_min: 0.25, x_max: 3.75, y_min: 0.25, y_max: 2.75 }
+  no_go_zones:
+    - { id: teacher_desk, title_mk: "Катедра", x_min: 1.4, x_max: 2.6, y_min: 2.3, y_max: 3.0 }
+  max_sensor_age_ms: 500
+  stop_when:
+    - id: obstacle
+      when: { sensor: distance_front_m, cmp: "<", value: 0.25 }
+      during: [drive, go_to]
+      fatal: false
+      message_mk: "Застанав: има пречка на помалку од 25 cm пред мене."
+    - id: bumper
+      when: { sensor: bumper, cmp: "==", value: true }
+      during: [drive, go_to, turn]
+      fatal: true
+      message_mk: "Застанав: допрев нешто. Провери го роботот."
+    - id: low_battery
+      when: { sensor: battery_pct, cmp: "<", value: 10 }
+      during: "*"
+      fatal: true
+      message_mk: "Застанав: батеријата е под 10 %."
+
+autonomy:
+  plan:
+    max_actions: 12
+    max_repeat: 10
+    max_depth: 3
+    max_distance_m: 8
+  command:
+    confirm: []
+    preview: true
+  goal:
+    enabled: true
+    max_cycles: 8
+    max_plan_actions: 4
+    max_actions: 30
+    max_time_s: 180
+    max_distance_m: 15
+    max_model_calls: 8
+    max_consecutive_failures: 3
+    send_image: true
+    confirm: [release]
+    forbid: []
+  vla:                          # camera frames in, one or two small actions out
+    enabled: true
+    max_cycles: 40
+    max_plan_actions: 2
+    max_plan_distance_m: 0.6
+    max_actions: 60
+    max_time_s: 240
+    max_distance_m: 12
+    max_model_calls: 40
+    max_consecutive_failures: 4
+    send_image: true
+    confirm: [release]
+    forbid: [go_to]             # needs an id the camera cannot give
+
+planner:
+  notes:
+    - "A step for a pupil means 0.25 m."
+    - "To pick something up: go_to the object, then grip. To deliver it: go_to the zone, then release."
+    - "If two entities match the description equally well, ask which one."
+    - "Entities of kind obstacle are furniture. The robot's centre must stay out of every keep_out rectangle. turn, drive and go_to all move in straight lines, so check the line from the robot to where it would end. If go_to would cross a rectangle, first drive to a corner from which the line to the target is clear."
+  vla_notes:
+    - "Coloured cubes are 0.06 m wide. Zones are coloured discs on the floor, 0.6 m across."
+    - "The gripper reaches 0.25 m ahead of the camera, so drive 0.25 m less than the distance to the target."
+    - "To pick up a cube: get to it, and when object_in_reach is true, grip. object_in_reach is the only proof that it is close enough."
+    - "While holding is true, the cube is in the gripper and out of the frame. If the instruction was only to pick it up, answer done."
+    - "To deliver a held cube: get to the zone the same way, then release. The held cube is not visible in the frame."
+    - "Once release is in the HISTORY as completed, the cube is delivered: answer done."
+
+vocabulary:
+  - { mk: ["напред", "право", "оди", "вози"], means: "drive" }
+  - { mk: ["назад", "наназад", "врати се"], means: "back" }
+  - { mk: ["лево", "налево"], means: "turn with a positive angle; 90 if no angle is given" }
+  - { mk: ["десно", "надесно"], means: "turn with a negative angle; -90 if no angle is given" }
+  - { mk: ["заврти се", "сврти се наопаку"], means: "turn 180" }
+  - { mk: ["земи", "фати", "подигни"], means: "grip" }
+  - { mk: ["пушти", "остави", "спушти"], means: "release" }
+  - { mk: ["однеси", "донеси"], means: "carry: go_to object, grip, go_to destination, release" }
+  - { mk: ["чекај", "застани", "почекај"], means: "wait" }
+  - { mk: ["пречка", "ѕид", "нешто пред тебе"], means: "sensor distance_front_m" }
+  - { mk: ["метар", "метри", "m"], means: "metres" }
+  - { mk: ["сантиметар", "сантиметри", "cm"], means: "0.01 m" }
+  - { mk: ["чекор", "чекори"], means: "0.25 m each" }
+  - { mk: ["половина", "пола"], means: "0.5" }
+
+examples:
+  - text: "Оди напред еден метар, па сврти лево."
+    answer:
+      v: 1
+      kind: plan
+      say: "Ќе возам еден метар напред, па ќе свртам лево."
+      steps:
+        - { op: do, action: drive, args: { distance_m: 1.0 } }
+        - { op: do, action: turn, args: { angle_deg: 90 } }
+  - text: "Ако има пречка поблиску од половина метар, сврти десно. Инаку вози половина метар."
+    answer:
+      v: 1
+      kind: plan
+      say: "Ќе проверам дали има пречка. Ако има, ќе свртам десно, а ако нема, ќе возам половина метар."
+      steps:
+        - op: if
+          cond: { sensor: distance_front_m, cmp: "<", value: 0.5 }
+          then:
+            - { op: do, action: turn, args: { angle_deg: -90 } }
+          else:
+            - { op: do, action: drive, args: { distance_m: 0.5 } }
+  - text: "Направи квадрат со страна половина метар."
+    answer:
+      v: 1
+      kind: plan
+      say: "Ќе возам во квадрат со страна од половина метар."
+      steps:
+        - op: repeat
+          times: 4
+          body:
+            - { op: do, action: drive, args: { distance_m: 0.5 } }
+            - { op: do, action: turn, args: { angle_deg: 90 } }
+  - text: "Земи ја коцката."
+    note: "Two cubes are visible, so the right answer is a question."
+    answer:
+      v: 1
+      kind: ask
+      question: "Која коцка да ја земам, црвената или сината?"
+  - text: "Вози 50 метри напред."
+    answer:
+      v: 1
+      kind: refuse
+      reason_code: out_of_range
+      say: "Не можам да возам 50 метри. Со една наредба возам најмногу 2 метри."
+
+sim:
+  body:
+    length_m: 0.281
+    width_m: 0.306
+    height_m: 0.14
+    color: "#F2B134"
+    gripper: true
+    speed_mps: 0.26
+    turn_dps: 90
+    gripper_max_m: 0.08
+    model:
+      urdf: robot-model/turtlebot3_manipulation.expanded.urdf
+      joints:
+        wheel_left: wheel_left_joint
+        wheel_right: wheel_right_joint
+        arm_1: joint1
+        arm_2: joint2
+        arm_3: joint3
+        arm_4: joint4
+        gripper: gripper_left_joint
+  bindings: { grip: attach, release: detach, wait: wait, say: say }

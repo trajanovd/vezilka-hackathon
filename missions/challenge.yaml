@@ -1,0 +1,51 @@
+mission: 1
+id: challenge
+world: classroom
+title_mk: "Предизвик · Скрипта или модел"
+teaches: agent
+lesson_mk: "Скриптата знае само една соба. Размести ја сцената и пробај пак."
+goal: "Однеси ја црвената коцка во зелената зона."
+setup:
+  pose: { x: 0.5, y: 0.5, heading_deg: 0 }
+  obstacles:
+    desk_1: { x: 2.95, y: 1.5 }
+    chair_1: { x: 3.5, y: 2.1 }
+  entities:
+    blue_cube: { x: 1.9, y: 1.75 }       # on open floor: the desk and the chair wall in its usual spot
+suggest:
+  - "Однеси ја црвената коцка во зелената зона."
+# Every layout puts something square across the straight line to the cube, so the distance sensor sees it before the body touches it.
+layouts:
+  - pose: { x: 0.5, y: 0.5, heading_deg: 0 }
+    obstacles: { desk_1: { x: 1.5, y: 0.55, heading_deg: 90 }, chair_1: { x: 3.5, y: 2.1 } }
+  - pose: { x: 0.5, y: 0.5, heading_deg: 0 }
+    obstacles: { chair_1: { x: 1.7, y: 0.55 }, desk_1: { x: 2.95, y: 1.6 } }
+  - pose: { x: 0.5, y: 0.6, heading_deg: 0 }
+    entities: { red_cube: { x: 3.1, y: 0.6 } }
+    obstacles: { desk_1: { x: 2.0, y: 0.6, heading_deg: 90 }, chair_1: { x: 3.5, y: 1.9 } }
+expect:
+  final: { entity_in_zone: { entity: red_cube, zone: green_zone }, holding: false }
+recorded:
+  - text: "Однеси ја црвената коцка во зелената зона."
+    source: team
+    answer:
+      v: 1
+      kind: plan
+      say: "Ја носам црвената коцка во зелената зона."
+      steps:
+        - { op: do, action: go_to, args: { target: red_cube } }
+        - { op: do, action: grip, args: {} }
+        - { op: do, action: go_to, args: { target: green_zone } }
+        - { op: do, action: release, args: {} }
+recorded_goal:
+  layout: 0
+  source: model
+  model: qwen4-3
+  date: 2026-12-12
+  answers:
+    - {"v":1,"kind":"plan","say":"Ќе однам до црвената коцка, ќе ја фатам, а потоа ќе одам до зелената зона.","steps":[{"op":"do","action":"go_to","args":{"target":"red_cube"}},{"op":"do","action":"grip","args":{}},{"op":"do","action":"go_to","args":{"target":"green_zone"}},{"op":"do","action":"release","args":{}}]}
+    - {"v":1,"kind":"plan","say":"Ќе опколам клупата одгоре за да ја стигнам црвената коцка.","steps":[{"op":"do","action":"turn","args":{"angle_deg":90}},{"op":"do","action":"drive","args":{"distance_m":1}},{"op":"do","action":"turn","args":{"angle_deg":-90}},{"op":"do","action":"drive","args":{"distance_m":2}}]}
+    - {"v":1,"kind":"plan","say":"Ќе свртам десно за да ја видам црвената коцка и ќе ѝ пријдам.","steps":[{"op":"do","action":"turn","args":{"angle_deg":-78}},{"op":"do","action":"go_to","args":{"target":"red_cube"}},{"op":"do","action":"grip","args":{}}]}
+    - {"v":1,"kind":"plan","say":"Ќе свртам налево за да ја погледнам зелената зона, а потоа ќе одиме кон неа.","steps":[{"op":"do","action":"turn","args":{"angle_deg":136}},{"op":"do","action":"go_to","args":{"target":"green_zone"}}]}
+    - {"v":1,"kind":"plan","say":"Ќа пуштам црвената коцка во зелената зона.","steps":[{"op":"do","action":"release","args":{}}]}
+    - {"v":1,"kind":"done","say":"Ја однесов црвената коцка во зелената зона."}

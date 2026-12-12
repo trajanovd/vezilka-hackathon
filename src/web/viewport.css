@@ -1,0 +1,62 @@
+.vp { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vp > canvas { display: block; width: 100%; height: 100%; outline-offset: -2px; }
+.vp-over { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+.vp-tag {
+  position: absolute; top: 0; left: 0; padding: 2px 8px 3px; white-space: nowrap; opacity: 0;
+  font: 500 12px/1.4 var(--sans); color: #fff; background: var(--select); border-radius: 3px;
+}
+.vp-tag.on { opacity: 1; }
+.vp-tag[data-state="hover"] { color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1.5px var(--hover); }
+
+.vp-dims { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vp-dims path { fill: none; stroke: var(--select); stroke-width: 1.25; }
+.vp-dims .halo { stroke: #fff; stroke-width: 4; opacity: 0.75; }
+.vp-dims .tip { fill: var(--select); stroke: none; }
+.vp-dims rect { fill: #fff; stroke: var(--select); stroke-width: 1; }
+.vp-dims text { font: 500 12px var(--mono); fill: var(--ink); text-anchor: middle; }
+.vp-dims.refused path, .vp-dims.refused rect { stroke: var(--hover); }
+.vp-dims.refused .tip { fill: var(--hover); }
+
+/* The robot's eye: corner marks, so nobody takes it for an ordinary camera. */
+.vp-finder {
+  --m: rgb(255 255 255 / 0.9);
+  position: absolute; inset: 18px; display: none;
+  background:
+    linear-gradient(var(--m) 0 0) 0 0 / 28px 2px, linear-gradient(var(--m) 0 0) 0 0 / 2px 28px,
+    linear-gradient(var(--m) 0 0) 100% 0 / 28px 2px, linear-gradient(var(--m) 0 0) 100% 0 / 2px 28px,
+    linear-gradient(var(--m) 0 0) 0 100% / 28px 2px, linear-gradient(var(--m) 0 0) 0 100% / 2px 28px,
+    linear-gradient(var(--m) 0 0) 100% 100% / 28px 2px, linear-gradient(var(--m) 0 0) 100% 100% / 2px 28px;
+  background-repeat: no-repeat;
+}
+.vp-finder.on { display: block; filter: drop-shadow(0 0 1.5px rgb(26 35 46 / 0.55)); }
+.vp-finder span { position: absolute; top: 12px; left: 12px; padding: 2px 8px 3px; font: 500 12px/1.4 var(--sans); color: #fff; background: var(--ink); border-radius: 3px; }
+
+/* The robot's camera in a corner while it works. The canvas draws inside the frame. */
+.vp-peek { position: absolute; left: 16px; bottom: 16px; width: clamp(128px, 32%, 264px); aspect-ratio: 4 / 3; border: 2px solid var(--ink); border-radius: 4px; visibility: hidden; }
+.vp-peek.on { visibility: visible; }
+.vp-peek span { white-space: nowrap; position: absolute; left: 6px; top: 6px; padding: 2px 8px 3px 20px; font: 500 12px/1.4 var(--sans); color: #fff; background: var(--ink); border-radius: 3px; }
+.vp-peek span::before { content: ""; position: absolute; left: 8px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #ff5a4f; }
+
+.viewcube { position: absolute; top: 62px; right: 66px; width: 0; height: 0; z-index: 1; isolation: isolate; }
+.viewcube-body { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
+.viewcube-face {
+  position: absolute; width: 62px; height: 62px; display: grid; grid-template: 13px 1fr 13px / 13px 1fr 13px; transform-origin: 0 0;
+  background: #fbfcfd; box-shadow: inset 0 0 0 1px #8d99a6;
+}
+.viewcube-face[data-n="0,0,1"] { background: #fff; }
+.viewcube-face[data-n="1,0,0"], .viewcube-face[data-n="-1,0,0"] { background: #e3e8ed; }
+.viewcube-face[data-n="0,-1,0"], .viewcube-face[data-n="0,1,0"] { background: #eff2f5; }
+.viewcube button {
+  min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; white-space: nowrap;
+  font: 600 10px/1 var(--sans); letter-spacing: 0.02em; color: var(--ink-2);
+}
+.viewcube button:nth-child(5) { margin: 0 -10px; }
+.viewcube button.lit { background: color-mix(in srgb, var(--select) 24%, transparent); color: var(--select); }
+.viewcube button:focus-visible { outline-offset: -2px; }
+.viewcube-axis { position: absolute; left: 0; top: -0.75px; height: 1.5px; transform-origin: 0 50%; background: currentColor; pointer-events: none; }
+.viewcube-letter { position: absolute; font: 600 10px/1 var(--mono); pointer-events: none; }
+.viewcube .axis-x { color: var(--axis-x); }
+.viewcube .axis-y { color: var(--axis-y); }
+.viewcube .axis-z { color: var(--axis-z); }
+@media (max-width: 700px) { .viewcube { top: 50px; right: 52px; scale: 0.8; } }
