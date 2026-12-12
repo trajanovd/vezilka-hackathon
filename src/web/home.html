@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="mk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0b0d" />
+    <meta name="description" content="Везилка VLA: патот на Везилка до автономните роботи." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a232e'/%3E%3Cpath d='M7 10h5l2 3h4l2-3h5v12H7z' fill='%23f2b134'/%3E%3C/svg%3E" />
+    <link rel="preload" href="/home/robot-1954.jpg" as="image" />
+    <title>Везилка VLA</title>
+    <script type="module" src="./home.ts"></script>
+  </head>
+  <body>
+    <header class="hero" id="top">
+      <div class="scene">
+        <div class="panel left" aria-hidden="true"><img src="/home/skopje-1913.jpg" alt="" /></div>
+        <div class="panel right" aria-hidden="true"><img src="/home/ohrid-1913.jpg" alt="" /></div>
+        <div class="window" aria-hidden="true">
+          <video autoplay muted loop playsinline preload="auto" poster="/home/robot-1954.jpg">
+            <source src="/home/robot-1954.webm" type="video/webm" />
+            <source src="/home/robot-1954.mp4" type="video/mp4" />
+          </video>
+          <div class="ground"></div>
+        </div>
+        <div class="grain" aria-hidden="true"></div>
+        <svg class="words" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <path id="arc-intro" d="M 300 500 A 5200 5200 0 0 1 1300 500" />
+            <path id="arc-title" d="M 160 492 A 5200 5200 0 0 1 1440 492" />
+            <clipPath id="above"><rect x="0" y="0" width="1600" height="528" /></clipPath>
+            <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+              <stop data-a offset="0" stop-color="#fff" />
+              <stop data-b offset="0" stop-color="#fff" stop-opacity="0" />
+            </linearGradient>
+            <mask id="sweep-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900"><rect x="140" y="300" width="1320" height="240" fill="url(#sweep)" /></mask>
+          </defs>
+          <g clip-path="url(#above)">
+            <g class="intro-g"><text class="intro-t"><textPath href="#arc-intro" startOffset="50%" text-anchor="middle">Претставуваме</textPath></text></g>
+            <g class="title-g" mask="url(#sweep-mask)"><text class="title-t"><textPath href="#arc-title" startOffset="50%" text-anchor="middle">Везилка VLA</textPath></text></g>
+          </g>
+        </svg>
+        <h1 class="visually-hidden">Везилка VLA</h1>
+        <div class="under">
+          <p class="stands">Vision <i>·</i> Language <i>·</i> Action</p>
+          <p class="punch">Патот на Везилка до автономните роботи.</p>
+        </div>
+        <button type="button" class="cue">Лизгај надолу</button>
+      </div>
+    </header>
+
+
+    <main>
+      <section class="about" id="za">
+        <div class="wrap">
+          <p class="lede" data-reveal>Везилка VLA е систем што им овозможува на роботите да работат автономно, <span>со моделите и инфраструктурата за вештачка интелигенција на Везилка.</span></p>
+          <div class="text">
+            <div data-reveal>
+              <p>На роботот му се задава цел на македонски. Моделот предлага план, а строги правила го проверуваат секој чекор пред роботот да се помрдне.</p>
+              <p>Ние го изградивме средниот слој меѓу моделите на Везилка и кој било робот.</p>
+            </div>
+            <div data-reveal>
+              <p>Целта ни е моделите на Везилка лесно да се поврзат со автономен робот во која било област: образование, земјоделство и многу други. Затоа системот е интердисциплинарен: ги спојува јазичните модели, роботиката и знаењето на луѓето од секоја област.</p>
+              <p>Така Везилка ја спојуваме со роботиката.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="try" id="probaj">
+        <h2 data-reveal>Пробај сам</h2>
+        <p class="try-sub" data-reveal>Пример за примена: робот во училница, во симулација.</p>
+        <a class="stage" data-open data-reveal href="/sandbox/" aria-label="Отвори ја симулацијата">
+          <video autoplay muted loop playsinline preload="metadata" poster="/home/sandbox.jpg" width="1280" height="800">
+            <source src="/home/sandbox-loop.webm" type="video/webm" />
+            <source src="/home/sandbox-loop.mp4" type="video/mp4" />
+          </video>
+          <span class="go">Отвори ја симулацијата <span aria-hidden="true">→</span></span>
+        </a>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Модели: <span class="mono">qwen4-3</span> и Whisper, преку платформата на Везилка.</p>
+      <p>Видео: Universal Newsreel, 1954, јавен домен (US National Archives, преку Destockd). Фотографии: Огист Леон, Скопје и Охрид, 1913, Музеј Албер Кан, CC0. <a href="/home/CREDITS.txt">Извори</a> · <a href="https://github.com/trajanovd/vezilka-hackathon">Код</a></p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+/* The landing page, dressed like the sandbox: its colours and fonts (tokens.css), Rubik for what people read,
+   floating white cards with the same lift, notebook paper, pill buttons. */
+@import "./tokens.css";
+
+:root {
+  --serif: var(--child);
+  --lift: 0 0 0 1px var(--line), 0 14px 36px -14px rgb(26 35 46 / 0.4);
+  --rule: #dbe7f3;
+  --q: 22px;
+  --night: #0a0b0d;
+  --cream: #f3eee5;
+  --open: 1.15s;
+  --ease-film: cubic-bezier(0.7, 0, 0.2, 1);
+}
+html, body { height: auto; }
+body { font: 400 18px/1.6 var(--sans); color: var(--ink); background: var(--night); }
+a { color: inherit; }
+.mono { font-family: var(--mono); font-size: 0.92em; }
+
+/* ---------------------------------------------------------------- hero
+   A pinned stage. home.ts drives it: the entrance runs on time, everything after follows the scroll.
+   --l1 --l2: the inner edges of the side photos, in % of the width; the middle is a window between them. */
+.hero { position: relative; height: 190vh; background: var(--night); color: var(--cream); --l1: 27; --l2: 69; --tilt: 0; }
+.hero.collapsed { height: 120vh; }
+.scene { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); }
+.panel { position: absolute; top: 0; bottom: 0; overflow: hidden; opacity: 0; transition: opacity 0.9s var(--ease-out) 0.55s; }
+.panel img { position: absolute; top: -2%; height: 104%; width: 34vw; max-width: none; object-fit: cover; filter: saturate(0.55) sepia(0.14) contrast(1.06) brightness(0.74); }
+.left { left: 0; width: calc(var(--l1) * 1% - 3px); transform-origin: 0% 100%; transform: rotate(calc(var(--tilt) * -1.6deg)) translateX(calc(var(--tilt) * -0.6vw)); }
+.left img { right: 0; object-position: 34% 50%; }
+.right { left: calc(var(--l2) * 1% + 3px); right: 0; transform-origin: 100% 100%; transform: rotate(calc(var(--tilt) * 1.6deg)) translateX(calc(var(--tilt) * 0.6vw)); }
+.right img { left: 0; object-position: 50% 60%; }
+.window { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s var(--ease-out) 0.55s; clip-path: inset(0 calc(100% - var(--l2) * 1%) 0 calc(var(--l1) * 1%)); }
+.window video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 46% 12%; filter: contrast(1.35) brightness(0.6); }
+/* the dark ground the words rise from, like a horizon */
+.ground { position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.45) 0%, rgb(0 0 0 / 0) 22%, rgb(0 0 0 / 0.05) 46%, rgb(6 6 8 / 0.52) 64%, rgb(6 6 8 / 0.82) 100%); }
+.grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.15; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: grain 0.9s steps(3) infinite; }
+@keyframes grain { 33% { transform: translate(-6px, 4px); } 66% { transform: translate(5px, -5px); } }
+
+.words { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.intro-t { font: 400 46px var(--child); fill: var(--cream); letter-spacing: 0.5px; }
+.title-t { font: 600 132px var(--child); fill: var(--cream); letter-spacing: -3px; }
+/* the entrance: the word rises out from behind the line, 1.5 times its height */
+.intro-g { transform: translateY(92px); transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1) 1.3s; }
+.hero.entered .intro-g { transform: none; }
+.under { position: absolute; left: 0; right: 0; top: 60.5%; padding: 0 20px; text-align: center; opacity: 0; }
+.stands { margin: 0; font: 500 clamp(19px, 1.9vw, 27px)/1.2 var(--child); letter-spacing: 0.01em; color: rgb(243 238 229 / 0.96); }
+.stands i { font-style: normal; opacity: 0.5; margin: 0 0.22em; }
+.punch { margin: 12px auto 0; max-width: 34ch; font: 400 clamp(16px, 1.35vw, 20px)/1.4 var(--child); color: rgb(243 238 229 / 0.78); text-wrap: balance; }
+.cue { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; padding: 8px 12px; border: 0; background: none; color: rgb(243 238 229 / 0.72); font: 400 13px/1 var(--sans); cursor: pointer; opacity: 0; transition: opacity 0.6s var(--ease-out) 0.8s; }
+.hero.entered .panel, .hero.entered .window { opacity: 1; }
+.hero.entered .cue { opacity: var(--cue, 1); transition-delay: 0s; animation: cue-in 0.7s var(--ease-out) 1.8s backwards; }
+@keyframes cue-in { from { opacity: 0; } }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- what it is: a few paragraphs, nothing else */
+main { position: relative; z-index: 1; background: linear-gradient(var(--sky-low), var(--sky) 45%, var(--sky-low)); }
+.wrap { width: min(100% - 48px, 1080px); margin: 0 auto; }
+.about { padding: clamp(100px, 18vh, 180px) 0 clamp(100px, 16vh, 170px); }
+.lede { margin: 0; max-width: 19em; font: 500 clamp(32px, 4vw, 56px)/1.1 var(--child); letter-spacing: -0.025em; color: var(--ink); text-wrap: balance; }
+.lede span { color: var(--select); }
+.text { margin-top: clamp(36px, 6vh, 64px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(32px, 5vw, 76px); }
+.text p { margin: 0 0 18px; font: 400 clamp(18px, 1.5vw, 21px)/1.6 var(--child); color: var(--ink-2); }
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.9s var(--ease-out), transform 1s var(--ease-out); }
+.reveal.seen { opacity: 1; transform: none; }
+
+/* ---------------------------------------------------------------- try it: the sandbox is one use of the system, on its own page */
+.try { padding: 0 0 clamp(90px, 14vh, 140px); text-align: center; scroll-margin-top: 48px; }
+.try h2 { margin: 0; font: 600 clamp(44px, 6vw, 84px)/1 var(--child); letter-spacing: -0.03em; color: var(--ink); }
+.try-sub { margin: 14px 0 36px; font: 400 clamp(17px, 1.4vw, 20px)/1.4 var(--child); color: var(--ink-2); }
+.stage { position: relative; display: block; width: min(100% - 48px, 1240px); margin: 0 auto; border-radius: 18px; overflow: hidden; background: var(--sky); text-decoration: none; box-shadow: var(--lift), 0 50px 100px -50px rgb(26 35 46 / 0.55); }
+.stage video { display: block; width: 100%; height: auto; transition: transform 0.8s var(--ease-out), filter 0.4s; }
+.stage:hover video, .stage:focus-visible video { transform: scale(1.01); filter: brightness(0.96); }
+.go { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 26px; border-radius: 26px; background: var(--ok); color: #fff; font: 600 18px/1 var(--sans); white-space: nowrap; box-shadow: 0 2px 0 color-mix(in srgb, var(--ok) 70%, #000), 0 16px 40px -12px rgb(29 127 82 / 0.7); transition: transform 0.25s var(--ease-out); }
+.stage:hover .go { transform: translateX(-50%) scale(1.04); }
+
+/* ---------------------------------------------------------------- footer */
+.foot { background: var(--sky-low); color: var(--ink-2); font-size: 13px; line-height: 1.6; text-align: center; padding: 0 24px 40px; position: relative; z-index: 1; }
+.foot p { margin: 0 auto 6px; max-width: 900px; }
+.foot a { color: var(--ink); }
+
+@media (max-width: 760px) {
+  .panel img { width: 60vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero, .hero.collapsed { height: 100vh; height: 100svh; }
+  .panel, .window, .intro-g, .cue, .reveal { transition: none !important; }
+  .grain { animation: none; }
+}
+@media (max-width: 760px) {
+  .text { grid-template-columns: minmax(0, 1fr); }
+}
