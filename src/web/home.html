@@ -52,78 +52,30 @@
     <main>
       <section class="about" id="za">
         <div class="wrap">
-          <p class="lede" data-reveal>Везилка VLA е рамка со која моделите на Везилка управуваат со роботи. <span>Со кој било робот, во која било област.</span></p>
-          <p class="sub" data-reveal>VLA значи vision, language, action. Роботот гледа, разбира што му е кажано на македонски и дејствува. Моделот само предлага: што смее роботот, одлучуваат правила што моделот не може да ги смени.</p>
-        </div>
-
-        <div class="wrap">
-          <div class="cycle" data-reveal data-cycle>
-            <div class="cycle-head">
-              <h2>VLA циклус</h2>
-              <span class="cycle-state">повторува до целта</span>
+          <p class="lede" data-reveal>Везилка VLA е систем што им овозможува на роботите да работат автономно, <span>со моделите и инфраструктурата за вештачка интелигенција на Везилка.</span></p>
+          <div class="text">
+            <div data-reveal>
+              <p>На роботот му се задава цел на македонски. Моделот предлага план, а строги правила го проверуваат секој чекор пред роботот да се помрдне.</p>
+              <p>Ние го изградивме средниот слој меѓу моделите на Везилка и кој било робот.</p>
             </div>
-            <ol class="stations">
-              <li class="station"><span class="dot">1</span><h3>Перцепција</h3><p>Една слика од камерата и мерењата од сензорите. Без мапа и без координати.</p></li>
-              <li class="station"><span class="dot">2</span><h3>Јазичен модел</h3><p>Моделот на Везилка ги чита наредбата и сликата и предлага еден или два мали чекори.</p></li>
-              <li class="station"><span class="dot">3</span><h3>Проверка</h3><p>Правила надвор од моделот го проверуваат секој чекор, пред и за време на движењето. Можат само да го запрат роботот.</p></li>
-              <li class="station"><span class="dot">4</span><h3>Акција</h3><p>Роботот го извршува чекорот и гледа повторно.</p></li>
-            </ol>
+            <div data-reveal>
+              <p>Целта ни е моделите на Везилка лесно да се поврзат со автономен робот во која било област: образование, земјоделство и многу други. Затоа системот е интердисциплинарен: ги спојува јазичните модели, роботиката и знаењето на луѓето од секоја област.</p>
+              <p>Така Везилка ја спојуваме со роботиката.</p>
+            </div>
           </div>
-        </div>
-
-        <div class="wrap pack">
-          <div class="pack-text" data-reveal>
-            <h2>Роботот е една датотека.</h2>
-            <p>Во неа пишува што умее роботот, што чувствува, што е опасно и колку самостојност има. Од неа се прават и упатството за моделот и правилата за проверка.</p>
-            <p>За нов робот или нова област се пишува нова датотека. Кодот останува ист.</p>
-          </div>
-          <figure class="yaml" data-reveal>
-            <figcaption>packs/vash-robot.yaml · скратено</figcaption>
-            <pre><span class="k">id</span>: vash-robot
-
-<span class="k">capabilities</span>:              <span class="c"># што умее</span>
-  <span class="k">drive</span>:
-    <span class="k">params</span>:
-      <span class="k">distance_m</span>: { type: number, unit: m, min: 0.05, max: 2.0 }
-  <span class="k">grip</span>:
-    <span class="k">requires</span>:
-      - { sensor: object_in_reach, cmp: "==", value: true }
-
-<span class="k">sensors</span>:                   <span class="c"># што чувствува</span>
-  <span class="k">distance_front_m</span>: { type: number, unit: m }
-  <span class="k">bumper</span>: { type: boolean }
-
-<span class="k">safety</span>:                    <span class="c"># што е опасно</span>
-  <span class="k">geofence</span>: { x_min: 0.25, x_max: 3.75, y_min: 0.25, y_max: 2.75 }
-  <span class="k">stop_when</span>:
-    - <span class="k">when</span>: { sensor: bumper, cmp: "==", value: true }
-      <span class="k">fatal</span>: true
-
-<span class="k">autonomy</span>:                  <span class="c"># колку самостојност</span>
-  <span class="k">vla</span>: { max_plan_actions: 2, max_plan_distance_m: 0.6 }</pre>
-          </figure>
-        </div>
-
-        <div class="wrap">
-          <ol class="facts">
-            <li data-reveal><span>(1)</span><p>Наредбата, одговорот на моделот, планот, проверката, мерењата и акциите влегуваат во дневник со врзани хешови. Измена, бришење или вметнување запис ја кине низата, а дневникот се извезува како епизоди за оценување или дообука на модел.</p></li>
-            <li data-reveal><span>(2)</span><p>Наместо јазичниот модел може да се приклучи обучен VLA модел, како OpenVLA, SmolVLA или π0. Минува низ истата проверка. Приклучокот е испробан со заменски модел.</p></li>
-            <li data-reveal><span>(3)</span><p>За вистински робот се пишува само мал агент на самиот робот, кој зборува со рамката преку WebSocket.</p></li>
-          </ol>
-          <p class="honest" data-reveal>Денес планира <span class="mono">qwen4-3</span>, општ модел за слика и јазик што ги пишува акциите како текст. Не е политика обучена на роботски податоци. Сè е проверено во симулација.</p>
         </div>
       </section>
 
       <section class="try" id="probaj">
         <h2 data-reveal>Пробај сам</h2>
-        <p class="try-sub" data-reveal>Истата рамка, во симулација.</p>
-        <button type="button" class="stage" data-open data-reveal aria-label="Отвори ја симулацијата на цел екран">
-          <video autoplay muted loop playsinline preload="metadata" poster="/home/sandbox.jpg">
+        <p class="try-sub" data-reveal>Пример за примена: робот во училница, во симулација.</p>
+        <a class="stage" data-open data-reveal href="/sandbox/" aria-label="Отвори ја симулацијата">
+          <video autoplay muted loop playsinline preload="metadata" poster="/home/sandbox.jpg" width="1280" height="800">
             <source src="/home/sandbox-loop.webm" type="video/webm" />
             <source src="/home/sandbox-loop.mp4" type="video/mp4" />
           </video>
-          <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>Отвори на цел екран</span>
-        </button>
+          <span class="go">Отвори ја симулацијата <span aria-hidden="true">→</span></span>
+        </a>
       </section>
     </main>
 
@@ -131,14 +83,5 @@
       <p>Модели: <span class="mono">qwen4-3</span> и Whisper, преку платформата на Везилка.</p>
       <p>Видео: Universal Newsreel, 1954, јавен домен (US National Archives, преку Destockd). Фотографии: Огист Леон, Скопје и Охрид, 1913, Музеј Албер Кан, CC0. <a href="/home/CREDITS.txt">Извори</a> · <a href="https://github.com/trajanovd/vezilka-hackathon">Код</a></p>
     </footer>
-
-    <div class="app" hidden>
-      <iframe title="Песочникот на Везилка VLA" allow="microphone; fullscreen; autoplay"></iframe>
-      <div class="app-bar">
-        <button type="button" class="app-btn" data-close>← Назад</button>
-        <span class="app-sep"></span>
-        <a class="app-btn" data-newtab href="/sandbox/" target="_blank" rel="noopener">Нов таб ↗</a>
-      </div>
-    </div>
   </body>
 </html>

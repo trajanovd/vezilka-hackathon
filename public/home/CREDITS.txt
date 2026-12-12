@@ -20,7 +20,7 @@ ohrid-1913.jpg
   https://commons.wikimedia.org/wiki/File:Maison_%C3%A0_trois_%C3%A9tages_de_la_vieille_ville_-_A2106.jpg
 
 sandbox-loop.mp4, sandbox-loop.webm, sandbox.jpg
-  A recording of this project's sandbox replaying a recorded plan, 4x speed.
+  A screen recording of this project's sandbox.
 
 Fonts
   Rubik, IBM Plex Sans, IBM Plex Mono (the sandbox's fonts): SIL Open Font License 1.1.

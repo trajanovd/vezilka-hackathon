@@ -2,7 +2,6 @@
 // It imports nothing from the sandbox; the full-screen view is the sandbox itself, untouched, in an iframe.
 import "./home.css";
 
-const root = document.documentElement;
 // The opening is tied to the top of the page, so a reload starts there instead of where the visitor left off.
 history.scrollRestoration = "manual";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -128,23 +127,6 @@ function tick(now: number): void {
 }
 requestAnimationFrame(tick);
 
-// ---------------------------------------------------------------- the cycle: one station works at a time, as in the sandbox's card
-const cycle = document.querySelector<HTMLElement>("[data-cycle]");
-if (cycle && !reduce) {
-  const stations = [...cycle.querySelectorAll<HTMLElement>(".station")];
-  let at = -1;
-  let beat = 0;
-  const step = (): void => {
-    at = (at + 1) % (stations.length + 1); // after the last station, one beat on "повторува до целта"
-    stations.forEach((s, i) => { s.classList.toggle("on", i === at); s.classList.toggle("done", i < at); });
-    cycle.classList.toggle("again", at === stations.length);
-  };
-  new IntersectionObserver(([entry]) => {
-    clearInterval(beat);
-    if (entry!.isIntersecting) { step(); beat = window.setInterval(step, 1500); }
-  }, { threshold: 0.35 }).observe(cycle);
-}
-
 // ---------------------------------------------------------------- the paragraph comes in once
 const reveal = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting) { e.target.classList.add("seen"); reveal.unobserve(e.target); }
@@ -154,39 +136,5 @@ for (const el of document.querySelectorAll<HTMLElement>("[data-reveal]")) {
   reveal.observe(el);
 }
 
-// ---------------------------------------------------------------- the sandbox, full screen
-const stage = document.querySelector<HTMLButtonElement>("[data-open]")!;
-const app = document.querySelector<HTMLElement>(".app")!;
-const frame = app.querySelector("iframe")!;
-
-/** The app grows out of the picture it replaces, so the visitor sees where it came from. */
-function grow(from: DOMRect, back = false): Promise<void> {
-  if (reduce) return Promise.resolve();
-  const sx = from.width / innerWidth, sy = from.height / innerHeight;
-  const small = `translate(${from.left}px, ${from.top}px) scale(${sx}, ${sy})`;
-  const frames = back ? [{ transform: "none", borderRadius: "0" }, { transform: small, borderRadius: "14px" }] : [{ transform: small, borderRadius: "14px" }, { transform: "none", borderRadius: "0" }];
-  return app.animate(frames, { duration: 650, easing: "cubic-bezier(0.7, 0, 0.2, 1)" }).finished.then(() => {});
-}
-async function openApp(): Promise<void> {
-  const from = stage.getBoundingClientRect();
-  app.hidden = false;
-  root.classList.add("locked");
-  if (!frame.src) frame.src = SANDBOX;
-  await app.requestFullscreen?.().catch(() => {});
-  await grow(from);
-  frame.focus();
-}
-async function closeApp(): Promise<void> {
-  if (app.hidden) return;
-  if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-  stage.scrollIntoView({ block: "center" });
-  await grow(stage.getBoundingClientRect(), true);
-  app.hidden = true;
-  root.classList.remove("locked");
-  stage.focus({ preventScroll: true });
-}
-stage.addEventListener("click", () => void openApp());
-app.querySelector("[data-close]")!.addEventListener("click", () => void closeApp());
-// Leaving full screen with Esc closes the app as well.
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && !app.hidden) void closeApp(); });
-addEventListener("keydown", (e) => { if (e.key === "Escape" && !app.hidden && !document.fullscreenElement) void closeApp(); });
+// ---------------------------------------------------------------- the sandbox is its own page; in dev it is at /
+document.querySelector<HTMLAnchorElement>("[data-open]")!.href = SANDBOX;
