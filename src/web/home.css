@@ -44,9 +44,9 @@ a { color: inherit; }
 .intro-g { transform: translateY(92px); transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1) 1.3s; }
 .hero.entered .intro-g { transform: none; }
 .under { position: absolute; left: 0; right: 0; top: 60.5%; padding: 0 20px; text-align: center; opacity: 0; }
-.stands { margin: 0; font: 500 clamp(12px, 1vw, 14px)/1 var(--mono, "IBM Plex Mono", ui-monospace, monospace); letter-spacing: 0.3em; text-indent: 0.3em; text-transform: uppercase; color: rgb(243 238 229 / 0.8); }
-.stands i { font-style: normal; opacity: 0.45; margin: 0 0.3em; }
-.punch { margin: 16px auto 0; max-width: 30ch; font: 400 clamp(17px, 1.6vw, 23px)/1.4 var(--child); color: rgb(243 238 229 / 0.92); text-wrap: balance; }
+.stands { margin: 0; font: 500 clamp(19px, 1.9vw, 27px)/1.2 var(--child); letter-spacing: 0.01em; color: rgb(243 238 229 / 0.96); }
+.stands i { font-style: normal; opacity: 0.5; margin: 0 0.22em; }
+.punch { margin: 12px auto 0; max-width: 34ch; font: 400 clamp(16px, 1.35vw, 20px)/1.4 var(--child); color: rgb(243 238 229 / 0.78); text-wrap: balance; }
 .cue { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; padding: 8px 12px; border: 0; background: none; color: rgb(243 238 229 / 0.72); font: 400 13px/1 var(--sans); cursor: pointer; opacity: 0; transition: opacity 0.6s var(--ease-out) 0.8s; }
 .hero.entered .panel, .hero.entered .window { opacity: 1; }
 .hero.entered .cue { opacity: var(--cue, 1); transition-delay: 0s; animation: cue-in 0.7s var(--ease-out) 1.8s backwards; }
