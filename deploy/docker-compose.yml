@@ -1,0 +1,21 @@
+# The app behind the server's own reverse proxy, which reaches it as vezilka:8080 on the "web" network.
+# The settings from .env.example go in .env next to this file, never in git.
+name: vezilka
+services:
+  app:
+    build: ..
+    image: vezilka
+    container_name: vezilka
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 8080
+    expose: ["8080"]
+    volumes: ["data:/app/data"]
+    networks: [web]
+    mem_limit: 512m
+volumes:
+  data:
+networks:
+  web:
+    external: true
