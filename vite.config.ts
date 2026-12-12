@@ -26,6 +26,12 @@ export default defineConfig({
   cacheDir: join(import.meta.dirname, "node_modules/.vite"),
   publicDir: join(import.meta.dirname, "public"),
   plugins: [data],
-  build: { outDir: join(import.meta.dirname, "dist"), emptyOutDir: true, target: "es2023" },
+  build: {
+    outDir: join(import.meta.dirname, "dist"),
+    emptyOutDir: true,
+    target: "es2023",
+    // Two pages: the sandbox at / and the landing page at /home.html.
+    rolldownOptions: { input: { sandbox: join(import.meta.dirname, "src/web/index.html"), home: join(import.meta.dirname, "src/web/home.html") } },
+  },
   server: { port: Number(process.env.WEB_PORT ?? 5173), strictPort: true, host: "127.0.0.1", proxy: { "/api": "http://127.0.0.1:8080" } },
 });

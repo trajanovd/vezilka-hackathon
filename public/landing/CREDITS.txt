@@ -1,0 +1,8 @@
+Video clips in the landing page's second section (src/web/home.html), from Mixkit, https://mixkit.co,
+under the Mixkit license (https://mixkit.co/license/):
+
+education.mp4  https://mixkit.co/free-stock-video/kids-exploring-robotic-cardboard-mechanism-23122/
+industry.mp4   https://mixkit.co/free-stock-video/robot-working-in-a-production-line-47257/
+farm.mp4       https://mixkit.co/free-stock-video/automatic-planting-of-young-seedlings-47263/
+health.mp4     https://mixkit.co/free-stock-video/robot-placing-small-jars-on-a-grid-47256/
+logistics.mp4  https://mixkit.co/free-stock-video/warehouse-port-for-cargo-ships-39462/
